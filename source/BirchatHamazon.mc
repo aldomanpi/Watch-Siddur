@@ -48,15 +48,7 @@ class BirchatHamazon {
         );
 
         // ── 1. Zimmun (leader's call — said when 3+ adults present) ──────────
-        pages.add(
-            "זִמּוּן\n\n" +
-            "רַבּוֹתַי נְבָרֵךְ\n\n" +
-            "יְהִי שֵׁם ה׳ מְבֹרָךְ\n" +
-            "מֵעַתָּה וְעַד עוֹלָם\n\n" +
-            "בִּרְשׁוּת מָרָנָן\n" +
-            "וְרַבָּנָן וְרַבּוֹתַי\n" +
-            "נְבָרֵךְ שֶׁאָכַלְנוּ מִשֶּׁלּוֹ"
-        );
+        pages.add(getZimmun(nusach));
         pages.add(
             "בָּרוּךְ שֶׁאָכַלְנוּ מִשֶּׁלּוֹ\n" +
             "וּבְטוּבוֹ חָיִינוּ\n\n" +
@@ -144,6 +136,40 @@ class BirchatHamazon {
         pages.add(getClosing(nusach));
 
         return pages;
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // Zimmun
+    // ─────────────────────────────────────────────────────────────────────────
+    //
+    // The "birshut" formula differs between traditions:
+    //   Ashkenaz / Sefard — "בִּרְשׁוּת מָרָנָן וְרַבָּנָן וְרַבּוֹתַי"
+    //                        (with permission of our masters and teachers)
+    //   Edut HaMizrach    — "בִּרְשׁוּת הַמָּקוֹם וּבִרְשׁוּת הַתּוֹרָה
+    //                        וּבִרְשׁוּת הַמְּסֻבִּין"
+    //                        (with permission of the Omnipresent, the Torah,
+    //                         and those seated here)
+
+    private static function getZimmun(nusach as Number) as String {
+        var opening =
+            "זִמּוּן\n\n" +
+            "רַבּוֹתַי נְבָרֵךְ\n\n" +
+            "יְהִי שֵׁם ה׳ מְבֹרָךְ\n" +
+            "מֵעַתָּה וְעַד עוֹלָם\n\n";
+
+        if (nusach == NUSACH_MIZRACH) {
+            return opening +
+                "בִּרְשׁוּת הַמָּקוֹם\n" +
+                "וּבִרְשׁוּת הַתּוֹרָה\n" +
+                "וּבִרְשׁוּת הַמְּסֻבִּין\n" +
+                "נְבָרֵךְ שֶׁאָכַלְנוּ מִשֶּׁלּוֹ";
+        } else {
+            // Ashkenaz and Sefard
+            return opening +
+                "בִּרְשׁוּת מָרָנָן\n" +
+                "וְרַבָּנָן וְרַבּוֹתַי\n" +
+                "נְבָרֵךְ שֶׁאָכַלְנוּ מִשֶּׁלּוֹ";
+        }
     }
 
     // ─────────────────────────────────────────────────────────────────────────
