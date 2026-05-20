@@ -1,0 +1,5 @@
+<?xml version="1.0"?>
+<layouts>
+  <!-- All drawing is done programmatically in SiddurView.onUpdate() -->
+  <!-- to support the wide range of Garmin screen sizes and aspect ratios -->
+</layouts>

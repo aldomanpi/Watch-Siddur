@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<strings>
+  <string id="AppName">Siddur</string>
+  <string id="NusachTitle">Nusach</string>
+  <string id="Ashkenaz">Ashkenaz</string>
+  <string id="Sefard">Sefard</string>
+  <string id="EdutHamizrach">Edut Hamizrach</string>
+  <string id="BirchatHamazon">Birchat Hamazon</string>
+  <string id="PrayersTitle">Prayers</string>
+  <string id="FontMissing">Add hebrew.ttf to resources/fonts/</string>
+</strings>
