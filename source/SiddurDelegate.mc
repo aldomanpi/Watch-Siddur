@@ -13,17 +13,18 @@ class SiddurDelegate extends WatchUi.BehaviorDelegate {
         mView = view;
     }
 
-    // DOWN button or swipe-up → next page
+    // DOWN button → next line
     function onNextPage() as Boolean {
+        mView.cancelDrag();
         if (!mView.nextPage()) {
-            // Already on last page — pop back to prayer list
             WatchUi.popView(WatchUi.SLIDE_RIGHT);
         }
         return true;
     }
 
-    // UP button or swipe-down → previous page
+    // UP button → previous line
     function onPreviousPage() as Boolean {
+        mView.cancelDrag();
         if (!mView.prevPage()) {
             WatchUi.popView(WatchUi.SLIDE_RIGHT);
         }
@@ -37,6 +38,31 @@ class SiddurDelegate extends WatchUi.BehaviorDelegate {
 
     // ENTER / tap — no action needed in a read-only viewer
     function onSelect() as Boolean {
+        return true;
+    }
+
+    // Fast swipes are classified as a swipe gesture by BehaviorDelegate and
+    // arrive here instead of completing the onDrag sequence.  Forward them to
+    // cancelDrag so momentum fires correctly even for quick flicks.
+    function onSwipe(swipeEvent as WatchUi.SwipeEvent) as Boolean {
+        mView.cancelDrag();
+        return true;
+    }
+
+    // Raw drag events — content tracks finger position directly.
+    // onDrag receives type 0 (down), 1 (move), 2 (up) and carries
+    // getCoordinates() so we can map finger position to scroll offset.
+    function onDrag(evt as WatchUi.DragEvent) as Boolean {
+        var coords = evt.getCoordinates();
+        var y = coords[1];
+        var t = evt.getType();
+        if (t == 0) {        // TOUCH_DOWN
+            mView.touchDown(y);
+        } else if (t == 1) { // TOUCH_MOVE
+            mView.touchMove(y);
+        } else if (t == 2) { // TOUCH_UP
+            mView.touchUp(y);
+        }
         return true;
     }
 }

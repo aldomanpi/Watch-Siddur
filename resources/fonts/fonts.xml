@@ -1,31 +1,8 @@
 <?xml version="1.0"?>
 <!--
-  Hebrew font resource for Watch Siddur.
-
-  SETUP REQUIRED:
-  Place a Hebrew-capable TrueType font named "hebrew.ttf" in this directory.
-  Recommended free fonts (OFL licensed):
-    - Alef by Hagilda: https://fonts.google.com/specimen/Alef
-    - Secular One: https://fonts.google.com/specimen/Secular+One
-    - Noto Sans Hebrew: https://fonts.google.com/noto/specimen/Noto+Sans+Hebrew
-
-  Run setup.sh to download automatically:
-    bash setup.sh
-
-  The character set covers:
-    0x0020-0x007E  Basic Latin (space, punctuation, numbers)
-    0x05B0-0x05EA  Hebrew letters + nikud (vowel marks)
-    0x05F0-0x05F4  Hebrew ligatures and punctuation
-    0xFB1D-0xFB4E  Hebrew presentation forms (for fonts that need them)
+  Pre-compiled AngelCode BMFont (.fnt + .png sprite sheet).
+  Nikud (vowel marks) removed from prayer text so they are not needed here.
 -->
 <fonts>
-  <font id="hebrewLarge"  filename="hebrew.ttf" antialias="true"
-        characterSet="0x0020-0x007E,0x05B0-0x05EA,0x05F0-0x05F4,0xFB1D-0xFB4E"
-        bold="false" italic="false"/>
-  <font id="hebrewMedium" filename="hebrew.ttf" antialias="true"
-        characterSet="0x0020-0x007E,0x05B0-0x05EA,0x05F0-0x05F4,0xFB1D-0xFB4E"
-        bold="false" italic="false"/>
-  <font id="hebrewSmall"  filename="hebrew.ttf" antialias="true"
-        characterSet="0x0020-0x007E,0x05B0-0x05EA,0x05F0-0x05F4,0xFB1D-0xFB4E"
-        bold="false" italic="false"/>
+  <font id="hebrewFont" filename="hebrew.fnt" antialias="true"/>
 </fonts>
