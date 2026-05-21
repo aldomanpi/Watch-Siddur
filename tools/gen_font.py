@@ -13,6 +13,18 @@ a Private Use Area code point (U+E000+).  The generated file
 source/BirchatHamazon.mc has those combining sequences replaced with their
 PUA counterparts, so the Garmin font just looks them up as ordinary glyphs.
 
+RTL rendering strategy
+----------------------
+PUA code points have Unicode BiDi class "L" (left-to-right), so Garmin's
+BiDi engine would NOT reverse them.  If the prayer text contained a mix of
+real Hebrew RTL chars and PUA chars, the display would be completely wrong.
+
+Solution: bare Hebrew letters that appear WITHOUT nikud (e.g. plain resh,
+yod) are ALSO mapped to PUA code points.  After normalisation, every Hebrew
+character in the prayer strings is a PUA glyph — BiDi never fires.
+SiddurView.mc then manually reverses both character order within each word
+and word order on each display line.
+
 Usage:
     pip install Pillow
     python tools/gen_font.py
@@ -112,28 +124,50 @@ pua_map = {}     # str sequence → single PUA character
 for i, seq in enumerate(combining_seqs):
     pua_map["".join(seq)] = chr(PUA_START + i)
 
-print(f"  {len(combining_seqs)} unique combining sequences → PUA U+{PUA_START:04X} … "
+print(f"  {len(combining_seqs)} combining sequences → PUA U+{PUA_START:04X}…"
       f"U+{PUA_START + len(combining_seqs) - 1:04X}")
+
+# PUA aliases for bare Hebrew letters/punctuation that appear without nikud.
+# Assigning them to PUA ensures the entire prayer text uses PUA code points,
+# so Garmin's BiDi engine never sees a real RTL character and SiddurView.mc
+# can control display direction entirely through manual reversal.
+BARE_HEBREW = (
+    "אבגדהוזחטיכךלמםנןסעפףצץקרשת"   # all 27 Hebrew consonants
+    "׳"                                # geresh U+05F3
+)
+_pua_base_start = PUA_START + len(combining_seqs)
+pua_base_map = {}   # plain Hebrew char → PUA char
+for i, ch in enumerate(BARE_HEBREW):
+    pua_base_map[ch] = chr(_pua_base_start + i)
+
+print(f"  {len(pua_base_map)} bare-Hebrew chars → PUA U+{_pua_base_start:04X}…"
+      f"U+{_pua_base_start + len(pua_base_map) - 1:04X}")
 
 # ── Collect all glyphs to render ──────────────────────────────────────────────
 
-# Map: display_string → code_point_for_fnt
-glyph_map = {}
+# List of (render_string, code_point) pairs.
+# render_string is what PIL/FreeType draws; code_point is the .fnt entry.
+# A Hebrew character appears twice: once at its natural code point (for
+# general font coverage) and once at its PUA alias (for prayer text).
+glyph_list = []
 
 for ch in BASE_CHARS:
-    glyph_map[ch] = ord(ch)
+    glyph_list.append((ch, ord(ch)))
 
 for seq_str, pua_ch in pua_map.items():
-    glyph_map[seq_str] = ord(pua_ch)
+    glyph_list.append((seq_str, ord(pua_ch)))
 
-print(f"  Total glyphs in font: {len(glyph_map)}")
+for ch, pua_ch in pua_base_map.items():
+    glyph_list.append((ch, ord(pua_ch)))
+
+print(f"  Total glyphs in font: {len(glyph_list)}")
 
 # ── Render glyphs and pack into sprite sheet ──────────────────────────────────
 
 pil_font  = ImageFont.truetype(FONT_TTF, FONT_SIZE)
 PADDING   = 3
 COLS      = 24
-ROWS      = math.ceil(len(glyph_map) / COLS)
+ROWS      = math.ceil(len(glyph_list) / COLS)
 CELL_W    = FONT_SIZE + PADDING * 4
 CELL_H    = FONT_SIZE + PADDING * 4
 IMG_W     = next_pow2(COLS * CELL_W)
@@ -143,7 +177,7 @@ img  = Image.new("RGBA", (IMG_W, IMG_H), (0, 0, 0, 0))
 draw = ImageDraw.Draw(img)
 
 char_data = []
-for idx, (display_str, code_point) in enumerate(glyph_map.items()):
+for idx, (display_str, code_point) in enumerate(glyph_list):
     col = idx % COLS
     row = idx // COLS
     px  = col * CELL_W
@@ -184,9 +218,13 @@ print(f"Font descriptor → {OUT_FNT}")
 # so the source remains human-readable.
 
 def normalise_string_content(s):
-    """Replace combining sequences with PUA chars inside a quoted string."""
+    """Replace combining sequences and bare Hebrew chars with PUA code points."""
+    # Combining sequences first (longest first to handle overlapping)
     for seq_str, pua_ch in sorted(pua_map.items(), key=lambda kv: -len(kv[0])):
         s = s.replace(seq_str, pua_ch)
+    # Remaining bare Hebrew letters → PUA aliases
+    for ch, pua_ch in pua_base_map.items():
+        s = s.replace(ch, pua_ch)
     return s
 
 def normalise_mc(source):
