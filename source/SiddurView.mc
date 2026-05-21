@@ -5,11 +5,10 @@ import Toybox.WatchUi;
 //
 // SiddurView — displays paginated Hebrew prayer text on any Garmin watch.
 //
-// Hebrew is stored in logical (book) order.  Since Garmin's drawText renders
-// glyphs strictly left-to-right, we simulate RTL by reversing word order on
-// each display line and right-aligning the result.  The custom Hebrew bitmap
-// font (resources/fonts/hebrew.ttf) ensures glyphs are correct regardless of
-// what system fonts the device has installed.
+// Hebrew text is stored in logical (Unicode) order and right-aligned.
+// Garmin's BiDi engine handles the visual RTL reordering automatically.
+// The custom Hebrew bitmap font (resources/fonts/hebrew.fnt) provides
+// pre-composed letter+nikud glyphs via Private Use Area code points.
 //
 class SiddurView extends WatchUi.View {
 
@@ -126,9 +125,9 @@ class SiddurView extends WatchUi.View {
         return f as Graphics.FontDefinition;
     }
 
-    // Break one page of text into display lines ready for right-to-left
-    // rendering.  Input uses logical Hebrew order; output has word order
-    // reversed per line so drawText (LTR) produces correct visual RTL.
+    // Break one page of text into display lines for right-to-left rendering.
+    // Words are kept in logical (Unicode) order; Garmin's BiDi engine handles
+    // the visual RTL reversal when drawText is called with TEXT_JUSTIFY_RIGHT.
     private function layoutPage(dc as Graphics.Dc, text as String,
                                  font as Graphics.FontDefinition,
                                  maxWidth as Number) as Array<String> {
@@ -156,7 +155,7 @@ class SiddurView extends WatchUi.View {
                         ? dc.getTextWidthInPixels(" ", font) : 0;
 
                     if (lineWords.size() > 0 && lineWidth + spaceW + wordW > usable) {
-                        result.add(reverseJoin(lineWords));
+                        result.add(joinWords(lineWords));
                         lineWords = [word] as Array<String>;
                         lineWidth = wordW;
                     } else {
@@ -165,7 +164,7 @@ class SiddurView extends WatchUi.View {
                     }
                 }
                 if (lineWords.size() > 0) {
-                    result.add(reverseJoin(lineWords));
+                    result.add(joinWords(lineWords));
                 }
             }
         }
@@ -188,12 +187,10 @@ class SiddurView extends WatchUi.View {
         return result;
     }
 
-    // Reverse an array of Hebrew words and join with spaces.
-    // This converts logical-order words into visual LTR display order so
-    // a right-to-left reader sees the correct reading sequence.
-    private function reverseJoin(words as Array<String>) as String {
+    // Join an array of words with spaces in original (logical) order.
+    private function joinWords(words as Array<String>) as String {
         var s = "";
-        for (var i = words.size() - 1; i >= 0; i--) {
+        for (var i = 0; i < words.size(); i++) {
             if (s.length() > 0) { s = s + " "; }
             s = s + words[i];
         }
