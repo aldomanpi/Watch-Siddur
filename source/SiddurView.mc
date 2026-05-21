@@ -90,34 +90,24 @@ class SiddurView extends WatchUi.View {
         }
 
         var titleH = dc.getFontHeight(Graphics.FONT_XTINY) + 6;
-        var indicH = dc.getFontHeight(Graphics.FONT_XTINY) + 4;
 
-        // ── 1. Draw text lines (may temporarily overlap the title region;
-        //       the title bar is redrawn on top in step 2).
-        //   Line i is at y = yBase + i * mFontH.
-        //   yBase puts line 0 one font-height above the screen midpoint so
-        //   the opening verse is immediately visible on first load.
         var yBase   = h / 2 - mFontH - mScrollPx;
         var centerX = w / 2;
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         for (var i = 0; i < mAllLines.size(); i++) {
             var y = yBase + i * mFontH;
-            if (y + mFontH <= 0) { continue; }   // fully above screen
-            if (y >= h - indicH) { break; }        // below scroll bar
+            if (y + mFontH <= 0) { continue; }
+            if (y >= h) { break; }
             dc.drawText(centerX, y, mFont as Graphics.FontDefinition,
                         mAllLines[i], Graphics.TEXT_JUSTIFY_CENTER);
         }
 
-        // ── 2. Redraw title bar on top so text scrolling into the header
-        //       region is cleanly masked.
+        // Redraw title bar on top so text scrolling into the header is masked.
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
         dc.fillRectangle(0, 0, w, titleH);
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         dc.drawText(w / 2, 2, Graphics.FONT_XTINY, mTitle,
                     Graphics.TEXT_JUSTIFY_CENTER);
-
-        // ── 3. Scroll-position indicator.
-        drawScrollBar(dc, w, h, indicH);
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────
@@ -227,26 +217,5 @@ class SiddurView extends WatchUi.View {
         return s;
     }
 
-    // Thin horizontal progress bar showing scroll position.
-    private function drawScrollBar(dc as Graphics.Dc,
-                                    w as Number, h as Number,
-                                    indicH as Number) as Void {
-        var maxScroll = _maxScrollPx();
-        if (maxScroll <= 0) { return; }
-
-        var barW  = w / 2;
-        var barH  = 3;
-        var barX  = (w - barW) / 2;
-        var barY  = h - indicH / 2;
-
-        dc.setColor(Graphics.COLOR_DK_GRAY, Graphics.COLOR_TRANSPARENT);
-        dc.fillRoundedRectangle(barX, barY, barW, barH, 1);
-
-        var fillW = mScrollPx * barW / maxScroll;
-        if (fillW > barW) { fillW = barW; }
-        if (fillW > 0) {
-            dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-            dc.fillRoundedRectangle(barX, barY, fillW, barH, 1);
-        }
-    }
 }
+
