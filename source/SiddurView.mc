@@ -172,6 +172,18 @@ class SiddurView extends WatchUi.View {
         if (!mDragging) { return; }
         mDragging = false;
         if (!mFirstMove) { touchMove(y); }
+        _launchMomentumOrSnap();
+    }
+
+    // Called when BehaviorDelegate classifies the gesture as a swipe instead
+    // of completing the onDrag sequence — ensures momentum fires for fast flicks.
+    function cancelDrag() as Void {
+        if (!mDragging) { return; }
+        mDragging = false;
+        _launchMomentumOrSnap();
+    }
+
+    private function _launchMomentumOrSnap() as Void {
         var absV = mVelocity >= 0.0f ? mVelocity : -mVelocity;
         if (absV > 1.5f) {
             mMomentum = true;

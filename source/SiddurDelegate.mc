@@ -13,17 +13,18 @@ class SiddurDelegate extends WatchUi.BehaviorDelegate {
         mView = view;
     }
 
-    // DOWN button or swipe-up → next page
+    // DOWN button → next line
     function onNextPage() as Boolean {
+        mView.cancelDrag();
         if (!mView.nextPage()) {
-            // Already on last page — pop back to prayer list
             WatchUi.popView(WatchUi.SLIDE_RIGHT);
         }
         return true;
     }
 
-    // UP button or swipe-down → previous page
+    // UP button → previous line
     function onPreviousPage() as Boolean {
+        mView.cancelDrag();
         if (!mView.prevPage()) {
             WatchUi.popView(WatchUi.SLIDE_RIGHT);
         }
@@ -37,6 +38,14 @@ class SiddurDelegate extends WatchUi.BehaviorDelegate {
 
     // ENTER / tap — no action needed in a read-only viewer
     function onSelect() as Boolean {
+        return true;
+    }
+
+    // Fast swipes are classified as a swipe gesture by BehaviorDelegate and
+    // arrive here instead of completing the onDrag sequence.  Forward them to
+    // cancelDrag so momentum fires correctly even for quick flicks.
+    function onSwipe(swipeEvent as WatchUi.SwipeEvent) as Boolean {
+        mView.cancelDrag();
         return true;
     }
 
