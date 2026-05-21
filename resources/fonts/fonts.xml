@@ -14,5 +14,5 @@
   on <font>. The SDK compiles all glyphs present in the TTF file.
 -->
 <fonts>
-  <font id="hebrewFont" filename="hebrew.ttf" antialias="true"/>
+  <font id="hebrewFont" filename="Alef-Regular.ttf" antialias="true"/>
 </fonts>
