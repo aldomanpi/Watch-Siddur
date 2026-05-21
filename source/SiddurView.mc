@@ -82,25 +82,22 @@ class SiddurView extends WatchUi.View {
             mLayoutDone = true;
         }
 
-        // How many lines fit between the title area and the page indicator?
-        var titleH   = dc.getFontHeight(Graphics.FONT_XTINY) + 6;
-        var indicH   = dc.getFontHeight(Graphics.FONT_XTINY) + 4;
-        var textAreaH = h - titleH - indicH;
-        var maxLines  = textAreaH / mFontH;
-
-        // Title bar
+        // Title bar at top center.
+        var titleH = dc.getFontHeight(Graphics.FONT_XTINY) + 6;
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         dc.drawText(w / 2, 2, Graphics.FONT_XTINY, mTitle,
                     Graphics.TEXT_JUSTIFY_CENTER);
 
-        // Hebrew text lines — right-aligned, RTL reading order.
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        var rightEdge = w - 8;
-        var y = titleH + 2;
+        // Hebrew text lines — start at h/2 (the widest point of the circle)
+        // and extend downward, centered, so text avoids the narrow curved edges.
+        var indicH  = dc.getFontHeight(Graphics.FONT_XTINY) + 4;
+        var maxLines = (h / 2 - indicH) / mFontH;
+        var centerX = w / 2;
+        var y = h / 2;
         var count = mLines.size() < maxLines ? mLines.size() : maxLines;
         for (var i = 0; i < count; i++) {
-            dc.drawText(rightEdge, y, mFont as Graphics.FontDefinition,
-                        mLines[i], Graphics.TEXT_JUSTIFY_RIGHT);
+            dc.drawText(centerX, y, mFont as Graphics.FontDefinition,
+                        mLines[i], Graphics.TEXT_JUSTIFY_CENTER);
             y += mFontH;
         }
 
@@ -133,7 +130,7 @@ class SiddurView extends WatchUi.View {
     private function layoutPage(dc as Graphics.Dc, text as String,
                                  font as Graphics.FontDefinition,
                                  maxWidth as Number) as Array<String> {
-        var usable = maxWidth - 16;  // 8px margin each side
+        var usable = maxWidth - 80;  // wider margin: text stays in the circular screen's visible area
         var result = [] as Array<String>;
 
         // Split into paragraphs on \n\n, then lines on \n.

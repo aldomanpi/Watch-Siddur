@@ -79,10 +79,16 @@ def extract_combining_seqs(text):
         i += 1
     return seqs
 
-def render_glyph(text, font, padding=3):
+def render_glyph(text, font, padding=3, base=0):
     """
     Render a string (may include combining chars) to a white-on-transparent
     RGBA tile.  Returns (image, xoffset, yoffset, xadvance).
+
+    yoffset is computed so the glyph sits on the shared font baseline
+    regardless of whether it carries nikud above or below the letter.
+    Formula: yoffset = base + bbox[1] - padding
+      where base = font ascent (pixels from line top to baseline)
+            bbox[1] = glyph top offset from PIL cursor (≤ 0 for above-baseline)
     """
     # getbbox / getlength handle combining characters via FreeType
     bbox  = font.getbbox(text)
@@ -93,7 +99,7 @@ def render_glyph(text, font, padding=3):
     draw.text((-bbox[0] + padding, -bbox[1] + padding),
               text, font=font, fill=(255, 255, 255, 255))
     xoff  = -(padding)
-    yoff  = -(padding)
+    yoff  = base + bbox[1] - padding   # per-glyph baseline alignment
     xadv  = int(font.getlength(text)) + 1
     return img, xoff, yoff, xadv
 
@@ -164,14 +170,16 @@ print(f"  Total glyphs in font: {len(glyph_list)}")
 
 # ── Render glyphs and pack into sprite sheet ──────────────────────────────────
 
-pil_font  = ImageFont.truetype(FONT_TTF, FONT_SIZE)
-PADDING   = 3
-COLS      = 24
-ROWS      = math.ceil(len(glyph_list) / COLS)
-CELL_W    = FONT_SIZE + PADDING * 4
-CELL_H    = FONT_SIZE + PADDING * 4
-IMG_W     = next_pow2(COLS * CELL_W)
-IMG_H     = next_pow2(ROWS * CELL_H)
+pil_font    = ImageFont.truetype(FONT_TTF, FONT_SIZE)
+ascent, descent = pil_font.getmetrics()
+line_height = ascent + descent + 2
+PADDING     = 3
+COLS        = 24
+ROWS        = math.ceil(len(glyph_list) / COLS)
+CELL_W      = FONT_SIZE + PADDING * 4
+CELL_H      = FONT_SIZE + PADDING * 4
+IMG_W       = next_pow2(COLS * CELL_W)
+IMG_H       = next_pow2(ROWS * CELL_H)
 
 img  = Image.new("RGBA", (IMG_W, IMG_H), (0, 0, 0, 0))
 draw = ImageDraw.Draw(img)
@@ -183,7 +191,7 @@ for idx, (display_str, code_point) in enumerate(glyph_list):
     px  = col * CELL_W
     py  = row * CELL_H
 
-    glyph_img, xoff, yoff, xadv = render_glyph(display_str, pil_font, PADDING)
+    glyph_img, xoff, yoff, xadv = render_glyph(display_str, pil_font, PADDING, ascent)
     gw, gh = glyph_img.size
     img.paste(glyph_img, (px, py), glyph_img)
 
@@ -191,11 +199,6 @@ for idx, (display_str, code_point) in enumerate(glyph_list):
 
 img.save(OUT_PNG)
 print(f"Sprite sheet: {IMG_W}×{IMG_H} → {OUT_PNG}")
-
-# ── Write .fnt descriptor ─────────────────────────────────────────────────────
-
-ascent, descent = pil_font.getmetrics()
-line_height = ascent + descent + 2
 
 with open(OUT_FNT, "w", encoding="utf-8") as f:
     f.write(f'info face="AlefGarmin" size={FONT_SIZE} bold=0 italic=0 '
