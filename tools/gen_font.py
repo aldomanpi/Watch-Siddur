@@ -99,7 +99,7 @@ def render_glyph(text, font, padding=3, base=0):
     draw.text((-bbox[0] + padding, -bbox[1] + padding),
               text, font=font, fill=(255, 255, 255, 255))
     xoff  = -(padding)
-    yoff  = base + bbox[1] - padding   # per-glyph baseline alignment
+    yoff  = bbox[1] - padding          # per-glyph baseline alignment
     xadv  = int(font.getlength(text)) + 1
     return img, xoff, yoff, xadv
 
