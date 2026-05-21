@@ -32,6 +32,7 @@ class BirchatHamazon {
         var pages = [] as Array<String>;
 
         // ── 0. Opening: Shir HaMaalot (Shabbat/Yom Tov) ─────────────────────
+        pages.add("| ");
         pages.add(
             " \n" +
             "    \n" +
@@ -57,6 +58,7 @@ class BirchatHamazon {
         );
 
         // ── 1. Zimmun (leader's call — said when 3+ adults present) ──────────
+        pages.add("|");
         pages.add(getZimmun(nusach));
         pages.add(
             "  \n" +
@@ -65,6 +67,7 @@ class BirchatHamazon {
         );
 
         // ── 2. First Bracha — Birkat HaZon (same across all nuschaos) ─────────
+        pages.add("| ");
         pages.add(
             "  \n" +
             "  \n" +
@@ -92,16 +95,19 @@ class BirchatHamazon {
         );
 
         // ── 3. Second Bracha — Birkat HaAretz (nusach variants) ───────────────
+        pages.add("| ");
         pages.add(getBirchatHaaretzOpening(nusach));
         pages.add(getBirchatHaaretzMiddle(nusach));
         pages.add(getBirchatHaaretzClosing(nusach));
 
         // ── 4. Third Bracha — Boneh Yerushalayim (nusach variants) ───────────
+        pages.add("| ");
         pages.add(getBonehOpening(nusach));
         pages.add(getBonehMiddle(nusach));
         pages.add(getBonehClosing(nusach));
 
         // ── 5. Fourth Bracha — HaTov VeHaMeitiv (same core text) ─────────────
+        pages.add("| ");
         pages.add(
             "  \n" +
             "  \n" +
@@ -137,6 +143,7 @@ class BirchatHamazon {
         );
 
         // ── 6. Harachaman prayers ─────────────────────────────────────────────
+        pages.add("|");
         pages.add(getHarachaman1(nusach));
         pages.add(getHarachaman2(nusach));
         pages.add(getHarachaman3(nusach));

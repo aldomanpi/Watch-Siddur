@@ -1,5 +1,6 @@
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.Timer;
 import Toybox.WatchUi;
 
 //
@@ -10,23 +11,26 @@ import Toybox.WatchUi;
 // by reversing both word order and character order within each word before
 // passing the string to drawText (which renders strictly LTR).
 //
+// Pages that contain section headers start with "|".  The flatten loop
+// stores them in mAllLines with the "|" prefix intact; the draw loop
+// renders them in gray so they are visually distinct from prayer text.
+//
 // Layout:  all pages are flattened into one line array (mAllLines).
-//          mScrollPx is the pixel offset; line i draws at
-//              y = h/2 - mFontH - mScrollPx + i * mFontH
-//          so at mScrollPx=0 the first line sits one font-height above the
-//          screen midpoint.  Scrolling forward raises the text, letting it
-//          fill the entire top half.  The title bar is redrawn last so text
-//          that scrolls into that region is cleanly masked.
+//          mScrollPx is the animated pixel offset; mScrollTarget is where
+//          the next button-press aims.  A 16 ms timer steps mScrollPx
+//          toward mScrollTarget so scrolling is visually smooth.
 //
 class SiddurView extends WatchUi.View {
 
-    private var mPages    as Array<String>;
-    private var mTitle    as String;
-    private var mAllLines as Array<String> = [] as Array<String>;
-    private var mScrollPx as Number = 0;
-    private var mLayoutDone as Boolean = false;
-    private var mFont     as Graphics.FontDefinition? = null;
-    private var mFontH    as Number = 0;
+    private var mPages        as Array<String>;
+    private var mTitle        as String;
+    private var mAllLines     as Array<String> = [] as Array<String>;
+    private var mScrollPx     as Number = 0;
+    private var mScrollTarget as Number = 0;
+    private var mScrollTimer  as Timer.Timer? = null;
+    private var mLayoutDone   as Boolean = false;
+    private var mFont         as Graphics.FontDefinition? = null;
+    private var mFontH        as Number = 0;
 
     function initialize(title as String, pages as Array<String>) {
         View.initialize();
@@ -39,27 +43,50 @@ class SiddurView extends WatchUi.View {
     function nextPage() as Boolean {
         if (mFontH == 0) { return false; }
         var maxScroll = _maxScrollPx();
-        if (mScrollPx < maxScroll) {
-            mScrollPx += mFontH;
-            if (mScrollPx > maxScroll) { mScrollPx = maxScroll; }
-            WatchUi.requestUpdate();
+        if (mScrollTarget < maxScroll) {
+            mScrollTarget += mFontH;
+            if (mScrollTarget > maxScroll) { mScrollTarget = maxScroll; }
+            _startScrollTimer();
             return true;
         }
         return false;
     }
 
     function prevPage() as Boolean {
-        if (mScrollPx > 0) {
-            mScrollPx -= mFontH;
-            if (mScrollPx < 0) { mScrollPx = 0; }
-            WatchUi.requestUpdate();
+        if (mScrollTarget > 0) {
+            mScrollTarget -= mFontH;
+            if (mScrollTarget < 0) { mScrollTarget = 0; }
+            _startScrollTimer();
             return true;
         }
         return false;
     }
 
-    function pageIndex() as Number { return mScrollPx / (mFontH == 0 ? 1 : mFontH); }
+    function pageIndex() as Number { return mScrollTarget / (mFontH == 0 ? 1 : mFontH); }
     function pageCount() as Number { return mAllLines.size(); }
+
+    // Smooth-scroll timer: fires every 16 ms and advances mScrollPx by 5 px
+    // toward mScrollTarget (~130 ms per line, fast enough to feel instant).
+    private function _startScrollTimer() as Void {
+        if (mScrollTimer == null) {
+            mScrollTimer = new Timer.Timer();
+        }
+        (mScrollTimer as Timer.Timer).start(method(:onScrollTick), 16, true);
+    }
+
+    public function onScrollTick() as Void {
+        var diff = mScrollTarget - mScrollPx;
+        var absDiff = diff < 0 ? -diff : diff;
+        if (absDiff <= 5) {
+            mScrollPx = mScrollTarget;
+            (mScrollTimer as Timer.Timer).stop();
+        } else if (diff > 0) {
+            mScrollPx += 5;
+        } else {
+            mScrollPx -= 5;
+        }
+        WatchUi.requestUpdate();
+    }
 
     // ── Drawing ─────────────────────────────────────────────────────────────
 
@@ -70,36 +97,53 @@ class SiddurView extends WatchUi.View {
         var w = dc.getWidth();
         var h = dc.getHeight();
 
-        // Select font once (needs dc for getFontHeight).
         if (mFont == null) {
             mFont = pickFont(w);
             mFontH = dc.getFontHeight(mFont) + 2;
         }
 
-        // Flatten all pages into one line array on first draw.
         if (!mLayoutDone) {
             mAllLines = [] as Array<String>;
             for (var p = 0; p < mPages.size(); p++) {
                 if (p > 0) { mAllLines.add(""); }
-                var pl = layoutPage(dc, mPages[p], mFont as Graphics.FontDefinition, w);
-                for (var li = 0; li < pl.size(); li++) {
-                    mAllLines.add(pl[li]);
+                var pageText = mPages[p];
+                if (pageText.length() > 0 &&
+                        pageText.substring(0, 1).equals("|")) {
+                    // Header page: reverse the words for RTL display, keep "|" prefix.
+                    var words = strSplit(pageText.substring(1, pageText.length()), " ");
+                    mAllLines.add("|" + reverseJoin(words));
+                } else {
+                    var pl = layoutPage(dc, pageText,
+                                        mFont as Graphics.FontDefinition, w);
+                    for (var li = 0; li < pl.size(); li++) {
+                        mAllLines.add(pl[li]);
+                    }
                 }
             }
             mLayoutDone = true;
         }
 
-        var titleH = dc.getFontHeight(Graphics.FONT_XTINY) + 6;
-
+        var titleH  = dc.getFontHeight(Graphics.FONT_XTINY) + 6;
         var yBase   = h / 2 - mFontH - mScrollPx;
         var centerX = w / 2;
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+
         for (var i = 0; i < mAllLines.size(); i++) {
             var y = yBase + i * mFontH;
             if (y + mFontH <= 0) { continue; }
             if (y >= h) { break; }
-            dc.drawText(centerX, y, mFont as Graphics.FontDefinition,
-                        mAllLines[i], Graphics.TEXT_JUSTIFY_CENTER);
+            var line = mAllLines[i];
+            if (line.length() > 0 && line.substring(0, 1).equals("|")) {
+                // Section header: render in gray to distinguish from prayer text.
+                dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
+                dc.drawText(centerX, y, mFont as Graphics.FontDefinition,
+                            line.substring(1, line.length()),
+                            Graphics.TEXT_JUSTIFY_CENTER);
+                dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+            } else {
+                dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+                dc.drawText(centerX, y, mFont as Graphics.FontDefinition,
+                            line, Graphics.TEXT_JUSTIFY_CENTER);
+            }
         }
 
         // Redraw title bar on top so text scrolling into the header is masked.
@@ -145,8 +189,6 @@ class SiddurView extends WatchUi.View {
         for (var p = 0; p < paragraphs.size(); p++) {
             if (p > 0) { result.add(""); }
 
-            // Join verse lines within the paragraph with a space so the
-            // word-wrapper decides where to break, not the source markup.
             var srcLines = strSplit(paragraphs[p], "\n");
             var paraText = "";
             for (var sl = 0; sl < srcLines.size(); sl++) {
@@ -218,4 +260,3 @@ class SiddurView extends WatchUi.View {
     }
 
 }
-
