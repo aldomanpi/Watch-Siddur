@@ -110,29 +110,18 @@ class SiddurView extends WatchUi.View {
 
     // ── Helpers ──────────────────────────────────────────────────────────────
 
-    // Choose the largest Hebrew font size that leaves a comfortable margin.
+    // Load the custom Hebrew font, falling back to a system font if the
+    // TTF file has not been placed in resources/fonts/ yet.
     private function pickFont(screenWidth as Number) as Graphics.FontDefinition {
-        // Try the custom resource fonts; fall back to system fonts gracefully.
         var f = null as Graphics.FontDefinition?;
         try {
-            if (screenWidth >= 360) {
-                f = WatchUi.loadResource(Rez.Fonts.hebrewLarge) as Graphics.FontDefinition;
-            } else if (screenWidth >= 260) {
-                f = WatchUi.loadResource(Rez.Fonts.hebrewMedium) as Graphics.FontDefinition;
-            } else {
-                f = WatchUi.loadResource(Rez.Fonts.hebrewSmall) as Graphics.FontDefinition;
-            }
+            f = WatchUi.loadResource(Rez.Fonts.hebrewFont) as Graphics.FontDefinition;
         } catch (e instanceof Lang.Exception) {
-            // Font file not yet installed — fall back to built-in system font.
             f = null;
         }
-        // System-font fallback (Hebrew glyphs will be missing, but app won't crash)
         if (f == null) {
-            if (screenWidth >= 360) {
-                f = Graphics.FONT_MEDIUM as Graphics.FontDefinition;
-            } else {
-                f = Graphics.FONT_SMALL as Graphics.FontDefinition;
-            }
+            f = (screenWidth >= 360 ? Graphics.FONT_MEDIUM : Graphics.FONT_SMALL)
+                as Graphics.FontDefinition;
         }
         return f as Graphics.FontDefinition;
     }

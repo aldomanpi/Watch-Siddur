@@ -6,26 +6,13 @@
   Place a Hebrew-capable TrueType font named "hebrew.ttf" in this directory.
   Recommended free fonts (OFL licensed):
     - Alef by Hagilda: https://fonts.google.com/specimen/Alef
-    - Secular One: https://fonts.google.com/specimen/Secular+One
     - Noto Sans Hebrew: https://fonts.google.com/noto/specimen/Noto+Sans+Hebrew
 
-  Run setup.sh to download automatically:
-    bash setup.sh
+  Run setup.ps1 (Windows) to download automatically.
 
-  The character set covers:
-    0x0020-0x007E  Basic Latin (space, punctuation, numbers)
-    0x05B0-0x05EA  Hebrew letters + nikud (vowel marks)
-    0x05F0-0x05F4  Hebrew ligatures and punctuation
-    0xFB1D-0xFB4E  Hebrew presentation forms (for fonts that need them)
+  SDK 9.x note: characterSet, bold, and italic are no longer valid attributes
+  on <font>. The SDK compiles all glyphs present in the TTF file.
 -->
 <fonts>
-  <font id="hebrewLarge"  filename="hebrew.ttf" antialias="true"
-        characterSet="0x0020-0x007E,0x05B0-0x05EA,0x05F0-0x05F4,0xFB1D-0xFB4E"
-        bold="false" italic="false"/>
-  <font id="hebrewMedium" filename="hebrew.ttf" antialias="true"
-        characterSet="0x0020-0x007E,0x05B0-0x05EA,0x05F0-0x05F4,0xFB1D-0xFB4E"
-        bold="false" italic="false"/>
-  <font id="hebrewSmall"  filename="hebrew.ttf" antialias="true"
-        characterSet="0x0020-0x007E,0x05B0-0x05EA,0x05F0-0x05F4,0xFB1D-0xFB4E"
-        bold="false" italic="false"/>
+  <font id="hebrewFont" filename="hebrew.ttf" antialias="true"/>
 </fonts>
