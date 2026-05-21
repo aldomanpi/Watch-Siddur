@@ -1,18 +1,9 @@
 <?xml version="1.0"?>
 <!--
-  Hebrew font resource for Watch Siddur.
-
-  SETUP REQUIRED:
-  Place a Hebrew-capable TrueType font named "hebrew.ttf" in this directory.
-  Recommended free fonts (OFL licensed):
-    - Alef by Hagilda: https://fonts.google.com/specimen/Alef
-    - Noto Sans Hebrew: https://fonts.google.com/noto/specimen/Noto+Sans+Hebrew
-
-  Run setup.ps1 (Windows) to download automatically.
-
-  SDK 9.x note: characterSet, bold, and italic are no longer valid attributes
-  on <font>. The SDK compiles all glyphs present in the TTF file.
+  Custom Hebrew font removed pending investigation of SDK 9.x font resource format.
+  SiddurView falls back to Graphics.FONT_MEDIUM / FONT_SMALL when no custom
+  font is loaded.  To re-enable, add a <font> element here once the correct
+  SDK 9.x syntax is confirmed.
 -->
 <fonts>
-  <font id="hebrewFont" filename="Alef-Garmin.ttf" antialias="true"/>
 </fonts>
