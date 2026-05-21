@@ -3,32 +3,30 @@ import Toybox.Lang;
 import Toybox.WatchUi;
 
 //
-// SiddurView — displays paginated Hebrew prayer text on any Garmin watch.
+// SiddurView — smooth-scrolling Hebrew prayer display for any Garmin watch.
 //
-// All Hebrew characters in the prayer text (including nikud) are stored as
-// Private Use Area code points so Garmin's BiDi engine never fires on them.
-// RTL rendering is simulated manually: each display line has its words
-// reversed, and within every word the character order is reversed, so that
-// drawText (which renders LTR) produces a correct right-to-left visual result.
+// All Hebrew characters in the prayer text are Private Use Area code points
+// so Garmin's BiDi engine never fires on them.  RTL rendering is simulated
+// by reversing both word order and character order within each word before
+// passing the string to drawText (which renders strictly LTR).
+//
+// Layout:  all pages are flattened into one line array (mAllLines).
+//          mScrollPx is the pixel offset; line i draws at
+//              y = h/2 - mFontH - mScrollPx + i * mFontH
+//          so at mScrollPx=0 the first line sits one font-height above the
+//          screen midpoint.  Scrolling forward raises the text, letting it
+//          fill the entire top half.  The title bar is redrawn last so text
+//          that scrolls into that region is cleanly masked.
 //
 class SiddurView extends WatchUi.View {
 
-    // Raw pages — each element is the full text of one logical section.
-    // Sections are separated by \n\n; explicit line-breaks within a
-    // section are marked with \n.
-    private var mPages   as Array<String>;
-    private var mTitle   as String;
-    private var mPageIdx as Number = 0;
-
-    // Laid-out display lines for the current page, reversed for RTL.
-    private var mLines   as Array<String> = [] as Array<String>;
-
-    // True once onUpdate has run the first layout for this page.
+    private var mPages    as Array<String>;
+    private var mTitle    as String;
+    private var mAllLines as Array<String> = [] as Array<String>;
+    private var mScrollPx as Number = 0;
     private var mLayoutDone as Boolean = false;
-
-    // Chosen font resource (set on first onUpdate once dc is available).
-    private var mFont    as Graphics.FontDefinition? = null;
-    private var mFontH   as Number = 0;   // pixel height of one text line
+    private var mFont     as Graphics.FontDefinition? = null;
+    private var mFontH    as Number = 0;
 
     function initialize(title as String, pages as Array<String>) {
         View.initialize();
@@ -39,9 +37,11 @@ class SiddurView extends WatchUi.View {
     // ── Navigation ──────────────────────────────────────────────────────────
 
     function nextPage() as Boolean {
-        if (mPageIdx < mPages.size() - 1) {
-            mPageIdx++;
-            mLayoutDone = false;
+        if (mFontH == 0) { return false; }
+        var maxScroll = _maxScrollPx();
+        if (mScrollPx < maxScroll) {
+            mScrollPx += mFontH;
+            if (mScrollPx > maxScroll) { mScrollPx = maxScroll; }
             WatchUi.requestUpdate();
             return true;
         }
@@ -49,17 +49,17 @@ class SiddurView extends WatchUi.View {
     }
 
     function prevPage() as Boolean {
-        if (mPageIdx > 0) {
-            mPageIdx--;
-            mLayoutDone = false;
+        if (mScrollPx > 0) {
+            mScrollPx -= mFontH;
+            if (mScrollPx < 0) { mScrollPx = 0; }
             WatchUi.requestUpdate();
             return true;
         }
         return false;
     }
 
-    function pageIndex()  as Number { return mPageIdx; }
-    function pageCount()  as Number { return mPages.size(); }
+    function pageIndex() as Number { return mScrollPx / (mFontH == 0 ? 1 : mFontH); }
+    function pageCount() as Number { return mAllLines.size(); }
 
     // ── Drawing ─────────────────────────────────────────────────────────────
 
@@ -70,45 +70,64 @@ class SiddurView extends WatchUi.View {
         var w = dc.getWidth();
         var h = dc.getHeight();
 
-        // Select font on the first draw — pick size that fits the screen.
+        // Select font once (needs dc for getFontHeight).
         if (mFont == null) {
             mFont = pickFont(w);
-            mFontH = dc.getFontHeight(mFont) + 2;  // +2px leading
+            mFontH = dc.getFontHeight(mFont) + 2;
         }
 
-        // Build display lines for the current page if not yet done.
+        // Flatten all pages into one line array on first draw.
         if (!mLayoutDone) {
-            mLines = layoutPage(dc, mPages[mPageIdx], mFont as Graphics.FontDefinition, w);
+            mAllLines = [] as Array<String>;
+            for (var p = 0; p < mPages.size(); p++) {
+                if (p > 0) { mAllLines.add(""); }
+                var pl = layoutPage(dc, mPages[p], mFont as Graphics.FontDefinition, w);
+                for (var li = 0; li < pl.size(); li++) {
+                    mAllLines.add(pl[li]);
+                }
+            }
             mLayoutDone = true;
         }
 
-        // Title bar at top center.
         var titleH = dc.getFontHeight(Graphics.FONT_XTINY) + 6;
+        var indicH = dc.getFontHeight(Graphics.FONT_XTINY) + 4;
+
+        // ── 1. Draw text lines (may temporarily overlap the title region;
+        //       the title bar is redrawn on top in step 2).
+        //   Line i is at y = yBase + i * mFontH.
+        //   yBase puts line 0 one font-height above the screen midpoint so
+        //   the opening verse is immediately visible on first load.
+        var yBase   = h / 2 - mFontH - mScrollPx;
+        var centerX = w / 2;
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        for (var i = 0; i < mAllLines.size(); i++) {
+            var y = yBase + i * mFontH;
+            if (y + mFontH <= 0) { continue; }   // fully above screen
+            if (y >= h - indicH) { break; }        // below scroll bar
+            dc.drawText(centerX, y, mFont as Graphics.FontDefinition,
+                        mAllLines[i], Graphics.TEXT_JUSTIFY_CENTER);
+        }
+
+        // ── 2. Redraw title bar on top so text scrolling into the header
+        //       region is cleanly masked.
+        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
+        dc.fillRectangle(0, 0, w, titleH);
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         dc.drawText(w / 2, 2, Graphics.FONT_XTINY, mTitle,
                     Graphics.TEXT_JUSTIFY_CENTER);
 
-        // Hebrew text lines — start at h/2 (the widest point of the circle)
-        // and extend downward, centered, so text avoids the narrow curved edges.
-        var indicH  = dc.getFontHeight(Graphics.FONT_XTINY) + 4;
-        var maxLines = (h / 2 - indicH) / mFontH;
-        var centerX = w / 2;
-        var y = h / 2;
-        var count = mLines.size() < maxLines ? mLines.size() : maxLines;
-        for (var i = 0; i < count; i++) {
-            dc.drawText(centerX, y, mFont as Graphics.FontDefinition,
-                        mLines[i], Graphics.TEXT_JUSTIFY_CENTER);
-            y += mFontH;
-        }
-
-        // Page indicator dots at bottom
-        drawPageDots(dc, w, h);
+        // ── 3. Scroll-position indicator.
+        drawScrollBar(dc, w, h, indicH);
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────
 
-    // Load the custom Hebrew font, falling back to a system font if the
-    // TTF file has not been placed in resources/fonts/ yet.
+    private function _maxScrollPx() as Number {
+        var n = mAllLines.size();
+        if (n <= 1 || mFontH == 0) { return 0; }
+        return (n - 2) * mFontH;
+    }
+
     private function pickFont(screenWidth as Number) as Graphics.FontDefinition {
         var f = null as Graphics.FontDefinition?;
         try {
@@ -123,23 +142,17 @@ class SiddurView extends WatchUi.View {
         return f as Graphics.FontDefinition;
     }
 
-    // Break one page of text into display lines ready for RTL rendering.
-    // All Hebrew chars in the text are PUA (no BiDi), so direction is
-    // simulated entirely here: words are reversed and characters within
-    // each word are reversed so drawText (LTR) produces correct visual RTL.
+    // Flatten one page of text into display-ready lines.
+    // usable width accounts for the circular screen's narrower lower region.
     private function layoutPage(dc as Graphics.Dc, text as String,
                                  font as Graphics.FontDefinition,
                                  maxWidth as Number) as Array<String> {
-        var usable = maxWidth - 80;  // wider margin: text stays in the circular screen's visible area
+        var usable = maxWidth - 80;
         var result = [] as Array<String>;
 
-        // Split into paragraphs on \n\n, then lines on \n.
         var paragraphs = strSplit(text, "\n\n");
         for (var p = 0; p < paragraphs.size(); p++) {
-            if (p > 0) {
-                // Blank spacer line between paragraphs
-                result.add("");
-            }
+            if (p > 0) { result.add(""); }
             var paraLines = strSplit(paragraphs[p], "\n");
             for (var pl = 0; pl < paraLines.size(); pl++) {
                 var words = strSplit(paraLines[pl], " ");
@@ -170,8 +183,7 @@ class SiddurView extends WatchUi.View {
         return result;
     }
 
-    // String.split() is not available in CIQ 3.2; this replicates it using
-    // find() and substring(), which are available from CIQ 1.0.
+    // CIQ 3.2-compatible split (String.split() unavailable).
     private function strSplit(str as String, delim as String) as Array<String> {
         var result = [] as Array<String>;
         var dlen = delim.length();
@@ -186,9 +198,9 @@ class SiddurView extends WatchUi.View {
         return result;
     }
 
-    // Reverse word order and reverse character order within each word.
-    // All Hebrew prayer chars are PUA (no BiDi), so this manual reversal
-    // is the sole mechanism producing correct right-to-left visual output.
+    // Reverse word order on the line and character order within each word.
+    // All prayer chars are PUA (no BiDi), so LTR drawText on this
+    // reversed string produces correct right-to-left visual output.
     private function reverseJoin(words as Array<String>) as String {
         var s = "";
         for (var i = words.size() - 1; i >= 0; i--) {
@@ -207,25 +219,26 @@ class SiddurView extends WatchUi.View {
         return s;
     }
 
-    // Small dots at the bottom showing position within the page array.
-    private function drawPageDots(dc as Graphics.Dc, w as Number, h as Number) as Void {
-        var total = mPages.size();
-        if (total <= 1) { return; }
+    // Thin horizontal progress bar showing scroll position.
+    private function drawScrollBar(dc as Graphics.Dc,
+                                    w as Number, h as Number,
+                                    indicH as Number) as Void {
+        var maxScroll = _maxScrollPx();
+        if (maxScroll <= 0) { return; }
 
-        var dotR  = 3;
-        var gap   = 8;
-        var totalW = total * (dotR * 2) + (total - 1) * gap;
-        var startX = (w - totalW) / 2 + dotR;
-        var dotY   = h - dotR - 4;
+        var barW  = w / 2;
+        var barH  = 3;
+        var barX  = (w - barW) / 2;
+        var barY  = h - indicH / 2;
 
-        for (var i = 0; i < total; i++) {
-            if (i == mPageIdx) {
-                dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-                dc.fillCircle(startX + i * (dotR * 2 + gap), dotY, dotR);
-            } else {
-                dc.setColor(Graphics.COLOR_DK_GRAY, Graphics.COLOR_TRANSPARENT);
-                dc.fillCircle(startX + i * (dotR * 2 + gap), dotY, dotR);
-            }
+        dc.setColor(Graphics.COLOR_DK_GRAY, Graphics.COLOR_TRANSPARENT);
+        dc.fillRoundedRectangle(barX, barY, barW, barH, 1);
+
+        var fillW = mScrollPx * barW / maxScroll;
+        if (fillW > barW) { fillW = barW; }
+        if (fillW > 0) {
+            dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+            dc.fillRoundedRectangle(barX, barY, fillW, barH, 1);
         }
     }
 }
