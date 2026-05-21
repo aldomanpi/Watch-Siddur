@@ -47,11 +47,11 @@ class SiddurDelegate extends WatchUi.BehaviorDelegate {
         var coords = evt.getCoordinates();
         var y = coords[1];
         var t = evt.getType();
-        if (t == WatchUi.TOUCH_DOWN) {
+        if (t == 0) {        // TOUCH_DOWN
             mView.touchDown(y);
-        } else if (t == WatchUi.TOUCH_MOVE) {
+        } else if (t == 1) { // TOUCH_MOVE
             mView.touchMove(y);
-        } else if (t == WatchUi.TOUCH_UP) {
+        } else if (t == 2) { // TOUCH_UP
             mView.touchUp(y);
         }
         return true;
