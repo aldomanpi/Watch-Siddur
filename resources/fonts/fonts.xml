@@ -1,9 +1,11 @@
 <?xml version="1.0"?>
 <!--
-  Custom Hebrew font removed pending investigation of SDK 9.x font resource format.
-  SiddurView falls back to Graphics.FONT_MEDIUM / FONT_SMALL when no custom
-  font is loaded.  To re-enable, add a <font> element here once the correct
-  SDK 9.x syntax is confirmed.
+  filename is relative to the resources/ root (not to this file).
+  filter lists every character the SDK needs to compile into the bitmap;
+  omitting it causes the compiler to choke on all 424 glyphs.
 -->
 <fonts>
+  <font id="hebrewFont" filename="fonts/Alef-Garmin.ttf"
+        antialias="true"
+        filter="אבגדהוזחטיכךלמםנןסעפףצץקרשת&#x05B0;&#x05B1;&#x05B2;&#x05B3;&#x05B4;&#x05B5;&#x05B6;&#x05B7;&#x05B8;&#x05B9;&#x05BA;&#x05BB;&#x05BC;&#x05BD;&#x05BF;&#x05C1;&#x05C2;&#x05F3;&#x05F4;&#x05BE;&#x2019; 0123456789.,:-()!?&#x05C3;&#x05C0;"/>
 </fonts>
