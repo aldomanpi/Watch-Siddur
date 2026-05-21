@@ -97,7 +97,6 @@ class SiddurView extends WatchUi.View {
         //   Line i is at y = yBase + i * mFontH.
         //   yBase puts line 0 one font-height above the screen midpoint so
         //   the opening verse is immediately visible on first load.
-        var usable  = w - 80;
         var yBase   = h / 2 - mFontH - mScrollPx;
         var centerX = w / 2;
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
@@ -105,8 +104,8 @@ class SiddurView extends WatchUi.View {
             var y = yBase + i * mFontH;
             if (y + mFontH <= 0) { continue; }   // fully above screen
             if (y >= h - indicH) { break; }        // below scroll bar
-            drawLine(dc, centerX, y, mAllLines[i], usable,
-                     mFont as Graphics.FontDefinition);
+            dc.drawText(centerX, y, mFont as Graphics.FontDefinition,
+                        mAllLines[i], Graphics.TEXT_JUSTIFY_CENTER);
         }
 
         // ── 2. Redraw title bar on top so text scrolling into the header
@@ -144,41 +143,49 @@ class SiddurView extends WatchUi.View {
     }
 
     // Flatten one page of text into display-ready lines.
-    // usable width accounts for the circular screen's narrower lower region.
+    // \n\n = paragraph break (blank line); \n within a paragraph is treated as
+    // a space so the word-wrapper can fill each line based on actual word widths.
     private function layoutPage(dc as Graphics.Dc, text as String,
                                  font as Graphics.FontDefinition,
                                  maxWidth as Number) as Array<String> {
-        var usable = maxWidth - 80;
+        var usable = maxWidth - 40;
         var result = [] as Array<String>;
 
         var paragraphs = strSplit(text, "\n\n");
         for (var p = 0; p < paragraphs.size(); p++) {
             if (p > 0) { result.add(""); }
-            var paraLines = strSplit(paragraphs[p], "\n");
-            for (var pl = 0; pl < paraLines.size(); pl++) {
-                var words = strSplit(paraLines[pl], " ");
-                var lineWords = [] as Array<String>;
-                var lineWidth = 0;
 
-                for (var wi = 0; wi < words.size(); wi++) {
-                    var word = words[wi];
-                    if (word.length() == 0) { continue; }
-                    var wordW = dc.getTextWidthInPixels(word, font);
-                    var spaceW = lineWords.size() > 0
-                        ? dc.getTextWidthInPixels(" ", font) : 0;
+            // Join verse lines within the paragraph with a space so the
+            // word-wrapper decides where to break, not the source markup.
+            var srcLines = strSplit(paragraphs[p], "\n");
+            var paraText = "";
+            for (var sl = 0; sl < srcLines.size(); sl++) {
+                if (sl > 0 && srcLines[sl].length() > 0) { paraText = paraText + " "; }
+                paraText = paraText + srcLines[sl];
+            }
 
-                    if (lineWords.size() > 0 && lineWidth + spaceW + wordW > usable) {
-                        result.add(justifiedJoin(lineWords));
-                        lineWords = [word] as Array<String>;
-                        lineWidth = wordW;
-                    } else {
-                        lineWords.add(word);
-                        lineWidth += spaceW + wordW;
-                    }
-                }
-                if (lineWords.size() > 0) {
+            var words = strSplit(paraText, " ");
+            var lineWords = [] as Array<String>;
+            var lineWidth = 0;
+
+            for (var wi = 0; wi < words.size(); wi++) {
+                var word = words[wi];
+                if (word.length() == 0) { continue; }
+                var wordW = dc.getTextWidthInPixels(word, font);
+                var spaceW = lineWords.size() > 0
+                    ? dc.getTextWidthInPixels(" ", font) : 0;
+
+                if (lineWords.size() > 0 && lineWidth + spaceW + wordW > usable) {
                     result.add(reverseJoin(lineWords));
+                    lineWords = [word] as Array<String>;
+                    lineWidth = wordW;
+                } else {
+                    lineWords.add(word);
+                    lineWidth += spaceW + wordW;
                 }
+            }
+            if (lineWords.size() > 0) {
+                result.add(reverseJoin(lineWords));
             }
         }
         return result;
@@ -218,44 +225,6 @@ class SiddurView extends WatchUi.View {
             s = s + word.substring(i, i + 1);
         }
         return s;
-    }
-
-    // Like reverseJoin but uses \x01 as separator so drawLine knows to justify.
-    // Only called for wrapped full lines (2+ words); single-word results have no
-    // separator and fall through to centered rendering automatically.
-    private function justifiedJoin(words as Array<String>) as String {
-        var s = "";
-        for (var i = words.size() - 1; i >= 0; i--) {
-            if (s.length() > 0) { s = s + "\t"; }
-            s = s + reverseStr(words[i]);
-        }
-        return s;
-    }
-
-    // Draw one display line.  If the line contains \t word separators it is
-    // a justified full line: words are spaced to fill the usable width exactly.
-    // Otherwise the line is drawn centered (terminal / single-word lines).
-    private function drawLine(dc as Graphics.Dc, centerX as Number, y as Number,
-                               line as String, usable as Number,
-                               font as Graphics.FontDefinition) as Void {
-        if (line.find("\t") != null) {
-            var words = strSplit(line, "\t");
-            var n = words.size();
-            var totalW = 0;
-            for (var wi = 0; wi < n; wi++) {
-                totalW += dc.getTextWidthInPixels(words[wi], font);
-            }
-            var extra = usable - totalW;
-            var gapW = n > 1 ? extra / (n - 1) : 0;
-            if (gapW < 0) { gapW = 0; }
-            var x = centerX - usable / 2;
-            for (var wi = 0; wi < n; wi++) {
-                dc.drawText(x, y, font, words[wi], Graphics.TEXT_JUSTIFY_LEFT);
-                x += dc.getTextWidthInPixels(words[wi], font) + gapW;
-            }
-        } else {
-            dc.drawText(centerX, y, font, line, Graphics.TEXT_JUSTIFY_CENTER);
-        }
     }
 
     // Thin horizontal progress bar showing scroll position.
