@@ -4,7 +4,7 @@
         id="a3f8c2d1-4b5e-6789-abcd-ef0123456789"
         name="@Strings.AppName"
         launcherIcon="@Drawables.LauncherIcon"
-        type="watchApp"
+        type="watch-app"
         entry="WatchSiddurApp"
         minApiLevel="3.2.0">
         <iq:products>
