@@ -28,9 +28,12 @@ class SiddurView extends WatchUi.View {
     private var mScrollPx     as Number = 0;
     private var mScrollTarget as Number = 0;
     private var mScrollTimer  as Timer.Timer? = null;
-    private var mDragStartY      as Number = 0;
-    private var mDragStartScroll as Number = 0;
-    private var mDragging        as Boolean = false;
+    // Touch drag state
+    private var mDragging     as Boolean = false;
+    private var mFirstMove    as Boolean = true;
+    private var mPrevDragY    as Number  = 0;
+    private var mVelocity     as Float   = 0.0f;  // px/frame, smoothed
+    private var mMomentum     as Boolean = false;
     private var mLayoutDone   as Boolean = false;
     private var mFont         as Graphics.FontDefinition? = null;
     private var mFontH        as Number = 0;
@@ -68,8 +71,6 @@ class SiddurView extends WatchUi.View {
     function pageIndex() as Number { return mScrollTarget / (mFontH == 0 ? 1 : mFontH); }
     function pageCount() as Number { return mAllLines.size(); }
 
-    // Smooth-scroll timer: fires every 16 ms and advances mScrollPx by 5 px
-    // toward mScrollTarget (~130 ms per line, fast enough to feel instant).
     private function _startScrollTimer() as Void {
         if (mScrollTimer == null) {
             mScrollTimer = new Timer.Timer();
@@ -77,54 +78,106 @@ class SiddurView extends WatchUi.View {
         (mScrollTimer as Timer.Timer).start(method(:onScrollTick), 16, true);
     }
 
+    // Single timer tick handles two modes:
+    //   momentum — friction-based coast after a touch release
+    //   button   — linear 5 px/tick snap to mScrollTarget
     public function onScrollTick() as Void {
-        var diff = mScrollTarget - mScrollPx;
-        var absDiff = diff < 0 ? -diff : diff;
-        if (absDiff <= 5) {
-            mScrollPx = mScrollTarget;
-            (mScrollTimer as Timer.Timer).stop();
-        } else if (diff > 0) {
-            mScrollPx += 5;
+        if (mMomentum) {
+            mVelocity = mVelocity * 0.92f;
+            var absV = mVelocity >= 0.0f ? mVelocity : -mVelocity;
+            if (absV < 1.0f) {
+                mMomentum = false;
+                mVelocity = 0.0f;
+                (mScrollTimer as Timer.Timer).stop();
+                _snapToLine();
+                return;
+            }
+            var step = mVelocity.toNumber();
+            var newScroll = mScrollPx + step;
+            var mx = _maxScrollPx();
+            if (newScroll <= 0)  { newScroll = 0;  mMomentum = false; }
+            if (newScroll >= mx) { newScroll = mx; mMomentum = false; }
+            mScrollPx = newScroll;
+            mScrollTarget = newScroll;
+            WatchUi.requestUpdate();
+            if (!mMomentum) {
+                (mScrollTimer as Timer.Timer).stop();
+                _snapToLine();
+            }
         } else {
-            mScrollPx -= 5;
+            var diff = mScrollTarget - mScrollPx;
+            var absDiff = diff < 0 ? -diff : diff;
+            if (absDiff <= 5) {
+                mScrollPx = mScrollTarget;
+                (mScrollTimer as Timer.Timer).stop();
+            } else {
+                mScrollPx += diff > 0 ? 5 : -5;
+            }
+            WatchUi.requestUpdate();
         }
-        WatchUi.requestUpdate();
     }
 
-    // Touch-drag scrolling — content tracks finger 1:1, snaps to line on release.
+    private function _snapToLine() as Void {
+        if (mFontH <= 0) { return; }
+        var rounded = ((mScrollPx + mFontH / 2) / mFontH) * mFontH;
+        var mx = _maxScrollPx();
+        if (rounded < 0)  { rounded = 0; }
+        if (rounded > mx) { rounded = mx; }
+        if (rounded != mScrollPx) {
+            mScrollTarget = rounded;
+            _startScrollTimer();
+        }
+    }
+
+    // Touch-drag scrolling.
+    //
+    // Jump fix: the first onDrag event after touch-down fires with the
+    // finger already in motion.  We absorb that first coordinate as the
+    // new reference instead of computing a delta from it, so the very
+    // first visible frame is always a smooth incremental move.
+    //
+    // Momentum: velocity is a 60/40 EMA of per-frame deltas.  On release,
+    // if velocity is significant the timer coasts with 0.92 friction/tick.
 
     function touchDown(y as Number) as Void {
         if (mScrollTimer != null) { (mScrollTimer as Timer.Timer).stop(); }
-        mDragStartY = y;
-        mDragStartScroll = mScrollPx;
-        mDragging = true;
+        mMomentum  = false;
+        mVelocity  = 0.0f;
+        mPrevDragY = y;
+        mFirstMove = true;
+        mDragging  = true;
+        mScrollTarget = mScrollPx;
     }
 
     function touchMove(y as Number) as Void {
         if (!mDragging) { return; }
-        var s = mDragStartScroll + (mDragStartY - y);
+        if (mFirstMove) {
+            mPrevDragY = y;   // absorb first coordinate, emit no delta
+            mFirstMove = false;
+            return;
+        }
+        var delta = mPrevDragY - y;
+        mPrevDragY = y;
+        mVelocity = delta.toFloat() * 0.6f + mVelocity * 0.4f;
+        var newScroll = mScrollPx + delta;
         var mx = _maxScrollPx();
-        if (s < 0)  { s = 0; }
-        if (s > mx) { s = mx; }
-        mScrollPx = s;
-        mScrollTarget = s;
+        if (newScroll < 0)  { newScroll = 0; }
+        if (newScroll > mx) { newScroll = mx; }
+        mScrollPx = newScroll;
+        mScrollTarget = newScroll;
         WatchUi.requestUpdate();
     }
 
     function touchUp(y as Number) as Void {
         if (!mDragging) { return; }
         mDragging = false;
-        touchMove(y);
-        // Snap to nearest line boundary via the smooth-scroll timer.
-        if (mFontH > 0) {
-            var rounded = ((mScrollPx + mFontH / 2) / mFontH) * mFontH;
-            var mx = _maxScrollPx();
-            if (rounded < 0)  { rounded = 0; }
-            if (rounded > mx) { rounded = mx; }
-            if (rounded != mScrollPx) {
-                mScrollTarget = rounded;
-                _startScrollTimer();
-            }
+        if (!mFirstMove) { touchMove(y); }
+        var absV = mVelocity >= 0.0f ? mVelocity : -mVelocity;
+        if (absV > 1.5f) {
+            mMomentum = true;
+            _startScrollTimer();
+        } else {
+            _snapToLine();
         }
     }
 
