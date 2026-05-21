@@ -226,20 +226,20 @@ class SiddurView extends WatchUi.View {
     private function justifiedJoin(words as Array<String>) as String {
         var s = "";
         for (var i = words.size() - 1; i >= 0; i--) {
-            if (s.length() > 0) { s = s + "\x01"; }
+            if (s.length() > 0) { s = s + "\t"; }
             s = s + reverseStr(words[i]);
         }
         return s;
     }
 
-    // Draw one display line.  If the line contains \x01 word separators it is
+    // Draw one display line.  If the line contains \t word separators it is
     // a justified full line: words are spaced to fill the usable width exactly.
     // Otherwise the line is drawn centered (terminal / single-word lines).
     private function drawLine(dc as Graphics.Dc, centerX as Number, y as Number,
                                line as String, usable as Number,
                                font as Graphics.FontDefinition) as Void {
-        if (line.find("\x01") != null) {
-            var words = strSplit(line, "\x01");
+        if (line.find("\t") != null) {
+            var words = strSplit(line, "\t");
             var n = words.size();
             var totalW = 0;
             for (var wi = 0; wi < n; wi++) {
