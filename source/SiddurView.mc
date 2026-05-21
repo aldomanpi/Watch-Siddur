@@ -28,6 +28,9 @@ class SiddurView extends WatchUi.View {
     private var mScrollPx     as Number = 0;
     private var mScrollTarget as Number = 0;
     private var mScrollTimer  as Timer.Timer? = null;
+    private var mDragStartY      as Number = 0;
+    private var mDragStartScroll as Number = 0;
+    private var mDragging        as Boolean = false;
     private var mLayoutDone   as Boolean = false;
     private var mFont         as Graphics.FontDefinition? = null;
     private var mFontH        as Number = 0;
@@ -86,6 +89,43 @@ class SiddurView extends WatchUi.View {
             mScrollPx -= 5;
         }
         WatchUi.requestUpdate();
+    }
+
+    // Touch-drag scrolling — content tracks finger 1:1, snaps to line on release.
+
+    function touchDown(y as Number) as Void {
+        if (mScrollTimer != null) { (mScrollTimer as Timer.Timer).stop(); }
+        mDragStartY = y;
+        mDragStartScroll = mScrollPx;
+        mDragging = true;
+    }
+
+    function touchMove(y as Number) as Void {
+        if (!mDragging) { return; }
+        var s = mDragStartScroll + (mDragStartY - y);
+        var mx = _maxScrollPx();
+        if (s < 0)  { s = 0; }
+        if (s > mx) { s = mx; }
+        mScrollPx = s;
+        mScrollTarget = s;
+        WatchUi.requestUpdate();
+    }
+
+    function touchUp(y as Number) as Void {
+        if (!mDragging) { return; }
+        mDragging = false;
+        touchMove(y);
+        // Snap to nearest line boundary via the smooth-scroll timer.
+        if (mFontH > 0) {
+            var rounded = ((mScrollPx + mFontH / 2) / mFontH) * mFontH;
+            var mx = _maxScrollPx();
+            if (rounded < 0)  { rounded = 0; }
+            if (rounded > mx) { rounded = mx; }
+            if (rounded != mScrollPx) {
+                mScrollTarget = rounded;
+                _startScrollTimer();
+            }
+        }
     }
 
     // ── Drawing ─────────────────────────────────────────────────────────────

@@ -39,4 +39,21 @@ class SiddurDelegate extends WatchUi.BehaviorDelegate {
     function onSelect() as Boolean {
         return true;
     }
+
+    // Raw touch events — content tracks finger position directly.
+    // Overriding onTouchEvent prevents BehaviorDelegate's gesture recogniser
+    // from converting the drag into swipe-page events.
+    function onTouchEvent(evt as WatchUi.TouchEvent) as Boolean {
+        var coords = evt.getCoordinates();
+        var y = coords[1];
+        var t = evt.getType();
+        if (t == WatchUi.TOUCH_DOWN) {
+            mView.touchDown(y);
+        } else if (t == WatchUi.TOUCH_MOVE) {
+            mView.touchMove(y);
+        } else if (t == WatchUi.TOUCH_UP) {
+            mView.touchUp(y);
+        }
+        return true;
+    }
 }
