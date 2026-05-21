@@ -5,7 +5,7 @@
 #   powershell -ExecutionPolicy Bypass -File setup.ps1
 
 $fontDir  = "resources\fonts"
-$fontFile = "$fontDir\hebrew.ttf"
+$fontFile = "$fontDir\Alef-Regular.ttf"
 $fontUrl  = "https://fonts.gstatic.com/s/alef/v21/FeVQS0BTqb2e.ttf"
 
 if (Test-Path $fontFile) {
@@ -26,7 +26,7 @@ try {
     Write-Host "Manual alternative:"
     Write-Host "  1. Open https://fonts.google.com/specimen/Alef in your browser"
     Write-Host "  2. Click 'Get font' then 'Download all'"
-    Write-Host "  3. Unzip and copy Alef-Regular.ttf to $fontFile"
+    Write-Host "  3. Unzip and copy Alef-Regular.ttf into $fontDir\"
     exit 1
 }
 
