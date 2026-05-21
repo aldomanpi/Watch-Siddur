@@ -97,6 +97,7 @@ class SiddurView extends WatchUi.View {
         //   Line i is at y = yBase + i * mFontH.
         //   yBase puts line 0 one font-height above the screen midpoint so
         //   the opening verse is immediately visible on first load.
+        var usable  = w - 80;
         var yBase   = h / 2 - mFontH - mScrollPx;
         var centerX = w / 2;
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
@@ -104,8 +105,8 @@ class SiddurView extends WatchUi.View {
             var y = yBase + i * mFontH;
             if (y + mFontH <= 0) { continue; }   // fully above screen
             if (y >= h - indicH) { break; }        // below scroll bar
-            dc.drawText(centerX, y, mFont as Graphics.FontDefinition,
-                        mAllLines[i], Graphics.TEXT_JUSTIFY_CENTER);
+            drawLine(dc, centerX, y, mAllLines[i], usable,
+                     mFont as Graphics.FontDefinition);
         }
 
         // ── 2. Redraw title bar on top so text scrolling into the header
@@ -167,7 +168,7 @@ class SiddurView extends WatchUi.View {
                         ? dc.getTextWidthInPixels(" ", font) : 0;
 
                     if (lineWords.size() > 0 && lineWidth + spaceW + wordW > usable) {
-                        result.add(reverseJoin(lineWords));
+                        result.add(justifiedJoin(lineWords));
                         lineWords = [word] as Array<String>;
                         lineWidth = wordW;
                     } else {
@@ -217,6 +218,44 @@ class SiddurView extends WatchUi.View {
             s = s + word.substring(i, i + 1);
         }
         return s;
+    }
+
+    // Like reverseJoin but uses \x01 as separator so drawLine knows to justify.
+    // Only called for wrapped full lines (2+ words); single-word results have no
+    // separator and fall through to centered rendering automatically.
+    private function justifiedJoin(words as Array<String>) as String {
+        var s = "";
+        for (var i = words.size() - 1; i >= 0; i--) {
+            if (s.length() > 0) { s = s + "\x01"; }
+            s = s + reverseStr(words[i]);
+        }
+        return s;
+    }
+
+    // Draw one display line.  If the line contains \x01 word separators it is
+    // a justified full line: words are spaced to fill the usable width exactly.
+    // Otherwise the line is drawn centered (terminal / single-word lines).
+    private function drawLine(dc as Graphics.Dc, centerX as Number, y as Number,
+                               line as String, usable as Number,
+                               font as Graphics.FontDefinition) as Void {
+        if (line.find("\x01") != null) {
+            var words = strSplit(line, "\x01");
+            var n = words.size();
+            var totalW = 0;
+            for (var wi = 0; wi < n; wi++) {
+                totalW += dc.getTextWidthInPixels(words[wi], font);
+            }
+            var extra = usable - totalW;
+            var gapW = n > 1 ? extra / (n - 1) : 0;
+            if (gapW < 0) { gapW = 0; }
+            var x = centerX - usable / 2;
+            for (var wi = 0; wi < n; wi++) {
+                dc.drawText(x, y, font, words[wi], Graphics.TEXT_JUSTIFY_LEFT);
+                x += dc.getTextWidthInPixels(words[wi], font) + gapW;
+            }
+        } else {
+            dc.drawText(centerX, y, font, line, Graphics.TEXT_JUSTIFY_CENTER);
+        }
     }
 
     // Thin horizontal progress bar showing scroll position.
