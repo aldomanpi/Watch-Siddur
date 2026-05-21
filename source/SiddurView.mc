@@ -136,15 +136,15 @@ class SiddurView extends WatchUi.View {
         var result = [] as Array<String>;
 
         // Split into paragraphs on \n\n, then lines on \n.
-        var paragraphs = text.split("\n\n");
+        var paragraphs = strSplit(text, "\n\n");
         for (var p = 0; p < paragraphs.size(); p++) {
             if (p > 0) {
                 // Blank spacer line between paragraphs
                 result.add("");
             }
-            var paraLines = paragraphs[p].split("\n");
+            var paraLines = strSplit(paragraphs[p], "\n");
             for (var pl = 0; pl < paraLines.size(); pl++) {
-                var words = paraLines[pl].split(" ");
+                var words = strSplit(paraLines[pl], " ");
                 var lineWords = [] as Array<String>;
                 var lineWidth = 0;
 
@@ -169,6 +169,22 @@ class SiddurView extends WatchUi.View {
                 }
             }
         }
+        return result;
+    }
+
+    // String.split() is not available in CIQ 3.2; this replicates it using
+    // find() and substring(), which are available from CIQ 1.0.
+    private function strSplit(str as String, delim as String) as Array<String> {
+        var result = [] as Array<String>;
+        var dlen = delim.length();
+        var remaining = str;
+        var idx = remaining.find(delim);
+        while (idx != null) {
+            result.add(remaining.substring(0, idx));
+            remaining = remaining.substring(idx + dlen, remaining.length());
+            idx = remaining.find(delim);
+        }
+        result.add(remaining);
         return result;
     }
 
