@@ -18,7 +18,7 @@ class PrayerListMenuDelegate extends WatchUi.Menu2InputDelegate {
     }
 
     function onSelect(item as WatchUi.MenuItem) as Void {
-        var id = item.getId();
+        var id    = item.getId();
         var pages = null as Array<String>?;
 
         if (id == :birchatHamazon) {
@@ -26,10 +26,10 @@ class PrayerListMenuDelegate extends WatchUi.Menu2InputDelegate {
         }
 
         if (pages != null) {
-            var view = new SiddurView(
+            var view = new HebrewText.View(
                 WatchUi.loadResource(Rez.Strings.BirchatHamazon) as String,
-                pages);
-            WatchUi.pushView(view, new SiddurDelegate(view), WatchUi.SLIDE_LEFT);
+                pages as Array<String>);
+            WatchUi.pushView(view, new HebrewText.Delegate(view), WatchUi.SLIDE_LEFT);
         }
     }
 
