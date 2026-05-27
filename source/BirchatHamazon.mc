@@ -1,3 +1,10 @@
+// GENERATED FILE - DO NOT EDIT DIRECTLY
+// Edit your original Hebrew source then re-run:
+//   python tools/gen_font.py --text-files <src> --mc-files <src>
+//
+// Hebrew strings use Private Use Area (U+E000+) code points for
+// pre-composed letter+nikud glyphs; see tools/gen_font.py.
+
 // GENERATED FILE — DO NOT EDIT DIRECTLY
 // Edit tools/gen_font.py (source text section) then re-run:
 //   python tools/gen_font.py
