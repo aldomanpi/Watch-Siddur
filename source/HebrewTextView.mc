@@ -25,6 +25,9 @@ module HebrewText {
 
         private var mLines        as Array<String>;
         private var mTitle        as String;
+        private var mColor        as Graphics.ColorType;
+        private var mBgColor      as Graphics.ColorType;
+        private var mJustification as Number;
         private var mAllLines     as Array<String> = [] as Array<String>;
         private var mScrollPx     as Number  = 0;
         private var mScrollTarget as Number  = 0;
@@ -43,8 +46,26 @@ module HebrewText {
 
         function initialize(title as String, pages as Array<String>) {
             View.initialize();
-            mTitle = title;
-            mLines = pages;
+            mTitle         = title;
+            mLines         = pages;
+            mColor         = Graphics.COLOR_WHITE as Graphics.ColorType;
+            mBgColor       = Graphics.COLOR_BLACK as Graphics.ColorType;
+            mJustification = Graphics.TEXT_JUSTIFY_RIGHT;
+        }
+
+        function setColor(color as Graphics.ColorType) as Void {
+            mColor = color;
+            WatchUi.requestUpdate();
+        }
+
+        function setBackgroundColor(color as Graphics.ColorType) as Void {
+            mBgColor = color;
+            WatchUi.requestUpdate();
+        }
+
+        function setJustification(j as Number) as Void {
+            mJustification = j;
+            WatchUi.requestUpdate();
         }
 
         // Override the default hebrewFont resource with a custom font.
@@ -195,7 +216,7 @@ module HebrewText {
         // ── Drawing ──────────────────────────────────────────────────────────
 
         function onUpdate(dc as Graphics.Dc) as Void {
-            dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
+            dc.setColor(mBgColor, mBgColor);
             dc.clear();
 
             var w = dc.getWidth();
@@ -222,8 +243,7 @@ module HebrewText {
                 mLayoutDone = true;
             }
 
-            // Right-align text 8 px from the right edge (natural for Hebrew).
-            var x     = w - 8;
+            var x     = _xForJustification(w);
             var yBase = mTitleH + 2 - mScrollPx;
 
             for (var i = 0; i < mAllLines.size(); i++) {
@@ -234,26 +254,31 @@ module HebrewText {
                 if (line.length() > 0 && line.substring(0, 1).equals("|")) {
                     dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
                     drawText(dc, x, y, mFont as Graphics.FontDefinition,
-                             line.substring(1, line.length()),
-                             Graphics.TEXT_JUSTIFY_RIGHT);
+                             line.substring(1, line.length()), mJustification);
                 } else {
-                    dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+                    dc.setColor(mColor, Graphics.COLOR_TRANSPARENT);
                     drawText(dc, x, y, mFont as Graphics.FontDefinition,
-                             line, Graphics.TEXT_JUSTIFY_RIGHT);
+                             line, mJustification);
                 }
             }
 
             // Redraw title bar on top so scrolled text behind it is masked.
             if (mTitleH > 0) {
-                dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
+                dc.setColor(mBgColor, mBgColor);
                 dc.fillRectangle(0, 0, w, mTitleH);
-                dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+                dc.setColor(mColor, Graphics.COLOR_TRANSPARENT);
                 dc.drawText(w / 2, 2, Graphics.FONT_XTINY, mTitle,
                             Graphics.TEXT_JUSTIFY_CENTER);
             }
         }
 
         // ── Private helpers ──────────────────────────────────────────────────
+
+        private function _xForJustification(w as Number) as Number {
+            if (mJustification == Graphics.TEXT_JUSTIFY_CENTER) { return w / 2; }
+            if (mJustification == Graphics.TEXT_JUSTIFY_LEFT)   { return 8; }
+            return w - 8;
+        }
 
         private function _maxScrollPx() as Number {
             if (mFontH == 0 || mAllLines.size() == 0 || mDcHeight == 0) { return 0; }
