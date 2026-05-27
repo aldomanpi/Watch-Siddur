@@ -1,5 +1,5 @@
 project.manifest = manifest.xml
 
-base.sourcePath   = source;lib/garmin-hebrew-library/source
-base.resourcePath = resources;lib/garmin-hebrew-library/resources
+base.sourcePath   = source
+base.resourcePath = resources
 base.lang         = monkey
