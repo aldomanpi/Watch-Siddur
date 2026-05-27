@@ -26,9 +26,10 @@ class PrayerListMenuDelegate extends WatchUi.Menu2InputDelegate {
         }
 
         if (pages != null) {
-            var view = new HebrewText.View(
-                WatchUi.loadResource(Rez.Strings.BirchatHamazon) as String,
-                pages as Array<String>);
+            var view = new HebrewText.View({
+                :title => WatchUi.loadResource(Rez.Strings.BirchatHamazon) as String,
+                :pages => pages as Array<String>
+            });
             WatchUi.pushView(view, new HebrewText.Delegate(view), WatchUi.SLIDE_LEFT);
         }
     }
