@@ -1,8 +1,0 @@
-<?xml version="1.0"?>
-<!--
-  Pre-compiled AngelCode BMFont (.fnt + .png sprite sheet).
-  Nikud (vowel marks) removed from prayer text so they are not needed here.
--->
-<fonts>
-  <font id="hebrewFont" filename="hebrew.fnt" antialias="true"/>
-</fonts>
