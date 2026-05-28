@@ -8,4 +8,9 @@
   <string id="BirchatHamazon">Birchat Hamazon</string>
   <string id="PrayersTitle">Prayers</string>
   <string id="FontMissing">Add hebrew.ttf to resources/fonts/</string>
+  <string id="SettingsTitle">Settings</string>
+  <string id="FontSizeTitle">Font Size</string>
+  <string id="FontSizeSmall">Small</string>
+  <string id="FontSizeMedium">Medium</string>
+  <string id="FontSizeLarge">Large</string>
 </strings>

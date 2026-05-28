@@ -14,6 +14,9 @@ class NusachMenuView extends WatchUi.Menu2 {
         addItem(new WatchUi.MenuItem(
             WatchUi.loadResource(Rez.Strings.EdutHamizrach) as String,
             null, :mizrach, {}));
+        addItem(new WatchUi.MenuItem(
+            WatchUi.loadResource(Rez.Strings.SettingsTitle) as String,
+            null, :settings, {}));
     }
 }
 
@@ -25,6 +28,11 @@ class NusachMenuDelegate extends WatchUi.Menu2InputDelegate {
 
     function onSelect(item as WatchUi.MenuItem) as Void {
         var id = item.getId();
+        if (id == :settings) {
+            WatchUi.pushView(new FontSizeMenuView(), new FontSizeMenuDelegate(),
+                             WatchUi.SLIDE_LEFT);
+            return;
+        }
         if (id == :ashkenaz) {
             getApp().setNusach(NUSACH_ASHKENAZ);
         } else if (id == :sefard) {
