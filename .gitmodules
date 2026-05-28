@@ -1,4 +1,4 @@
 [submodule "lib/garmin-hebrew-library"]
 	path = lib/garmin-hebrew-library
 	url = https://github.com/aldomanpi/garmin-hebrew-library.git
-	branch = main
+	branch = claude/hebrew-text-font-size-vKZrd
