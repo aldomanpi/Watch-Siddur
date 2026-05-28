@@ -1,3 +1,4 @@
+import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.WatchUi;
 
@@ -27,8 +28,10 @@ class PrayerListMenuDelegate extends WatchUi.Menu2InputDelegate {
 
         if (pages != null) {
             var view = new HebrewText.View({
-                :title => WatchUi.loadResource(Rez.Strings.BirchatHamazon) as String,
-                :pages => pages as Array<String>
+                :title         => WatchUi.loadResource(Rez.Strings.BirchatHamazon) as String,
+                :pages         => pages as Array<String>,
+                :justification => Graphics.TEXT_JUSTIFY_CENTER,
+                :startPosition => :center
             });
             WatchUi.pushView(view, new HebrewText.Delegate(view), WatchUi.SLIDE_LEFT);
         }
