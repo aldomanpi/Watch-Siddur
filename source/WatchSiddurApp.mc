@@ -10,7 +10,8 @@ const NUSACH_MIZRACH     = 2;
 
 class WatchSiddurApp extends Application.AppBase {
 
-    var mNusach as Number = NUSACH_ASHKENAZ;
+    var mNusach   as Number = NUSACH_ASHKENAZ;
+    var mFontSize as Number = HebrewText.FONT_SIZE_MEDIUM;
 
     function initialize() {
         AppBase.initialize();
@@ -21,10 +22,15 @@ class WatchSiddurApp extends Application.AppBase {
         if (saved != null) {
             mNusach = saved as Number;
         }
+        saved = Storage.getValue("fontSize");
+        if (saved != null) {
+            mFontSize = saved as Number;
+        }
     }
 
     function onStop(state as Dictionary?) as Void {
         Storage.setValue("nusach", mNusach);
+        Storage.setValue("fontSize", mFontSize);
     }
 
     function getInitialView() as [WatchUi.Views] or [WatchUi.Views, WatchUi.InputDelegates] {
@@ -37,6 +43,14 @@ class WatchSiddurApp extends Application.AppBase {
 
     function getNusach() as Number {
         return mNusach;
+    }
+
+    function setFontSize(size as Number) as Void {
+        mFontSize = size;
+    }
+
+    function getFontSize() as Number {
+        return mFontSize;
     }
 }
 

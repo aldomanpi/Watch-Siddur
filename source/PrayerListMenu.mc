@@ -31,7 +31,8 @@ class PrayerListMenuDelegate extends WatchUi.Menu2InputDelegate {
                 :title         => WatchUi.loadResource(Rez.Strings.BirchatHamazon) as String,
                 :pages         => pages as Array<String>,
                 :justification => Graphics.TEXT_JUSTIFY_CENTER,
-                :startPosition => :center
+                :startPosition => :center,
+                :fontSize      => getApp().getFontSize()
             });
             WatchUi.pushView(view, new HebrewText.Delegate(view), WatchUi.SLIDE_LEFT);
         }
