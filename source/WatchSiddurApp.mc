@@ -13,6 +13,9 @@ class WatchSiddurApp extends Application.AppBase {
     var mNusach   as Number = NUSACH_ASHKENAZ;
     var mFontSize as Number = HebrewText.FONT_SIZE_MEDIUM;
 
+    // True once the user has explicitly chosen a nusach (persisted to Storage).
+    var mNusachSet as Boolean = false;
+
     function initialize() {
         AppBase.initialize();
     }
@@ -20,7 +23,8 @@ class WatchSiddurApp extends Application.AppBase {
     function onStart(state as Dictionary?) as Void {
         var saved = Storage.getValue("nusach");
         if (saved != null) {
-            mNusach = saved as Number;
+            mNusach    = saved as Number;
+            mNusachSet = true;
         }
         saved = Storage.getValue("fontSize");
         if (saved != null) {
@@ -33,20 +37,33 @@ class WatchSiddurApp extends Application.AppBase {
         Storage.setValue("fontSize", mFontSize);
     }
 
+    // First launch (no saved nusach) → prompt for nusach.
+    // Otherwise go straight to the list of tefillos.
     function getInitialView() as [WatchUi.Views] or [WatchUi.Views, WatchUi.InputDelegates] {
-        return [new NusachMenuView(), new NusachMenuDelegate()];
+        if (mNusachSet) {
+            return [new PrayerListMenuView(), new PrayerListMenuDelegate()];
+        }
+        return [new NusachMenuView(), new NusachMenuDelegate(false)];
     }
 
     function setNusach(n as Number) as Void {
-        mNusach = n;
+        mNusach    = n;
+        mNusachSet = true;
+        // Persist immediately so the choice survives even if onStop is missed.
+        Storage.setValue("nusach", n);
     }
 
     function getNusach() as Number {
         return mNusach;
     }
 
+    function isNusachSet() as Boolean {
+        return mNusachSet;
+    }
+
     function setFontSize(size as Number) as Void {
         mFontSize = size;
+        Storage.setValue("fontSize", size);
     }
 
     function getFontSize() as Number {

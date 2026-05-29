@@ -14,25 +14,25 @@ class NusachMenuView extends WatchUi.Menu2 {
         addItem(new WatchUi.MenuItem(
             WatchUi.loadResource(Rez.Strings.EdutHamizrach) as String,
             null, :mizrach, {}));
-        addItem(new WatchUi.MenuItem(
-            WatchUi.loadResource(Rez.Strings.SettingsTitle) as String,
-            null, :settings, {}));
     }
 }
 
+// The nusach picker is shown in two situations:
+//   * first launch  (mFromSettings == false) — after choosing we move on to the
+//                                               list of tefillos.
+//   * from Settings (mFromSettings == true)  — after choosing we return to the
+//                                               Settings menu.
 class NusachMenuDelegate extends WatchUi.Menu2InputDelegate {
 
-    function initialize() {
+    private var mFromSettings as Boolean;
+
+    function initialize(fromSettings as Boolean) {
         Menu2InputDelegate.initialize();
+        mFromSettings = fromSettings;
     }
 
     function onSelect(item as WatchUi.MenuItem) as Void {
         var id = item.getId();
-        if (id == :settings) {
-            WatchUi.pushView(new FontSizeMenuView(), new FontSizeMenuDelegate(),
-                             WatchUi.SLIDE_LEFT);
-            return;
-        }
         if (id == :ashkenaz) {
             getApp().setNusach(NUSACH_ASHKENAZ);
         } else if (id == :sefard) {
@@ -40,8 +40,18 @@ class NusachMenuDelegate extends WatchUi.Menu2InputDelegate {
         } else {
             getApp().setNusach(NUSACH_MIZRACH);
         }
-        WatchUi.pushView(new PrayerListMenuView(), new PrayerListMenuDelegate(),
-                         WatchUi.SLIDE_LEFT);
+
+        if (mFromSettings) {
+            // Return to the Settings menu.
+            WatchUi.popView(WatchUi.SLIDE_RIGHT);
+        } else {
+            // First-run setup: replace this view with the tefilla list so that
+            // pressing BACK from the list exits the app rather than returning
+            // to the nusach picker.
+            WatchUi.switchToView(new PrayerListMenuView(),
+                                 new PrayerListMenuDelegate(),
+                                 WatchUi.SLIDE_LEFT);
+        }
     }
 
     function onBack() as Void {

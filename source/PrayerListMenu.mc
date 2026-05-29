@@ -34,11 +34,41 @@ class PrayerListMenuDelegate extends WatchUi.Menu2InputDelegate {
                 :startPosition => :center,
                 :fontSize      => getApp().getFontSize()
             });
-            WatchUi.pushView(view, new HebrewText.Delegate(view), WatchUi.SLIDE_LEFT);
+            WatchUi.pushView(view, new TefillaDelegate(view), WatchUi.SLIDE_LEFT);
         }
+    }
+
+    // The MENU button opens Settings from the tefilla list.
+    function onKey(evt as WatchUi.KeyEvent) as Boolean {
+        if (evt.getKey() == WatchUi.KEY_MENU) {
+            openSettings();
+            return true;
+        }
+        return false;
     }
 
     function onBack() as Void {
         WatchUi.popView(WatchUi.SLIDE_RIGHT);
     }
+}
+
+// Tefilla text viewer delegate.  Reuses the library's scrolling behaviour and
+// adds the MENU button → Settings shortcut.
+class TefillaDelegate extends HebrewText.Delegate {
+
+    function initialize(view as HebrewText.View) {
+        HebrewText.Delegate.initialize(view);
+    }
+
+    function onMenu() as Boolean {
+        openSettings();
+        return true;
+    }
+}
+
+// Push the Settings menu (shared by the tefilla list and every tefilla view).
+function openSettings() as Void {
+    WatchUi.pushView(new SettingsMenuView(),
+                     new SettingsMenuDelegate(),
+                     WatchUi.SLIDE_LEFT);
 }
