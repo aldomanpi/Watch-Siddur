@@ -31,8 +31,9 @@ class PrayerListMenuDelegate extends WatchUi.Menu2InputDelegate {
         Menu2InputDelegate.initialize();
     }
 
-    function onSelect(item as WatchUi.CustomMenuItem) as Void {
-        var id = (item as HebrewMenuItem).getItemId();
+    // Signature must match the parent; the runtime object is a HebrewMenuItem.
+    function onSelect(item as WatchUi.MenuItem) as Void {
+        var id = ((item as Object) as HebrewMenuItem).getItemId();
         if (id == :settings) {
             // Opened from the list — no live tefilla to update.
             getApp().clearActiveTefilla();
@@ -50,22 +51,23 @@ class PrayerListMenuDelegate extends WatchUi.Menu2InputDelegate {
 }
 
 // One Hebrew row in the tefilla list.  CustomMenuItem exposes no getId(), so we
-// keep our own id and accessor.
+// keep our own id and accessor.  Field names are prefixed to avoid clashing
+// with CustomMenuItem's protected members (e.g. mLabel).
 class HebrewMenuItem extends WatchUi.CustomMenuItem {
 
-    private var mItemId as Symbol;
-    private var mLabel  as String;
-    private var mFont   as Graphics.FontDefinition;
+    private var mHebId    as Symbol;
+    private var mHebLabel as String;
+    private var mHebFont  as Graphics.FontDefinition;
 
     function initialize(id as Symbol, label as String, font as Graphics.FontDefinition) {
         CustomMenuItem.initialize(id, {});
-        mItemId = id;
-        mLabel  = label;
-        mFont   = font;
+        mHebId    = id;
+        mHebLabel = label;
+        mHebFont  = font;
     }
 
     function getItemId() as Symbol {
-        return mItemId;
+        return mHebId;
     }
 
     function draw(dc as Graphics.Dc) as Void {
@@ -80,8 +82,8 @@ class HebrewMenuItem extends WatchUi.CustomMenuItem {
         // Focused row is brighter (it is also drawn taller by focusItemHeight).
         dc.setColor(isFocused() ? Graphics.COLOR_WHITE : Graphics.COLOR_LT_GRAY,
                     Graphics.COLOR_TRANSPARENT);
-        var y = (h - dc.getFontHeight(mFont)) / 2;
-        HebrewText.drawText(dc, w / 2, y, mFont, mLabel, Graphics.TEXT_JUSTIFY_CENTER);
+        var y = (h - dc.getFontHeight(mHebFont)) / 2;
+        HebrewText.drawText(dc, w / 2, y, mHebFont, mHebLabel, Graphics.TEXT_JUSTIFY_CENTER);
 
         dc.setColor(Graphics.COLOR_DK_GRAY, Graphics.COLOR_TRANSPARENT);
         dc.drawLine(w / 6, h - 1, w - w / 6, h - 1);
@@ -91,19 +93,19 @@ class HebrewMenuItem extends WatchUi.CustomMenuItem {
 // Hebrew title strip for the tefilla list.
 class HebrewMenuTitle extends WatchUi.Drawable {
 
-    private var mFont as Graphics.FontDefinition;
+    private var mHebFont as Graphics.FontDefinition;
 
     function initialize(font as Graphics.FontDefinition) {
         Drawable.initialize({});
-        mFont = font;
+        mHebFont = font;
     }
 
     function draw(dc as Graphics.Dc) as Void {
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
         dc.clear();
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        var y = (dc.getHeight() - dc.getFontHeight(mFont)) / 2;
-        HebrewText.drawText(dc, dc.getWidth() / 2, y, mFont,
+        var y = (dc.getHeight() - dc.getFontHeight(mHebFont)) / 2;
+        HebrewText.drawText(dc, dc.getWidth() / 2, y, mHebFont,
                             HebrewLabels.MENU_TITLE, Graphics.TEXT_JUSTIFY_CENTER);
     }
 }
