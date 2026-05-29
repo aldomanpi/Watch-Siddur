@@ -24,13 +24,19 @@ class FontSizeMenuDelegate extends WatchUi.Menu2InputDelegate {
     }
 
     function onSelect(item as WatchUi.MenuItem) as Void {
-        var id = item.getId();
+        var id   = item.getId();
+        var size = HebrewText.FONT_SIZE_MEDIUM;
         if (id == :fontSizeSmall) {
-            getApp().setFontSize(HebrewText.FONT_SIZE_SMALL);
+            size = HebrewText.FONT_SIZE_SMALL;
         } else if (id == :fontSizeLarge) {
-            getApp().setFontSize(HebrewText.FONT_SIZE_LARGE);
-        } else {
-            getApp().setFontSize(HebrewText.FONT_SIZE_MEDIUM);
+            size = HebrewText.FONT_SIZE_LARGE;
+        }
+        getApp().setFontSize(size);
+
+        // Apply to the open tefilla, if any, so the change shows immediately.
+        var view = getApp().getActiveView();
+        if (view != null) {
+            (view as HebrewText.View).setFontSize(size);
         }
         WatchUi.popView(WatchUi.SLIDE_RIGHT);
     }

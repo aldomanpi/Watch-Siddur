@@ -42,7 +42,15 @@ class NusachMenuDelegate extends WatchUi.Menu2InputDelegate {
         }
 
         if (mFromSettings) {
-            // Return to the Settings menu.
+            // Apply to the open tefilla, if any, so the change shows
+            // immediately, then return to the Settings menu.
+            var app  = getApp();
+            var view = app.getActiveView();
+            var id   = app.getActiveTefillaId();
+            if (view != null && id != null) {
+                (view as HebrewText.View).setPages(
+                    tefillaPages(id as Symbol, app.getNusach()));
+            }
             WatchUi.popView(WatchUi.SLIDE_RIGHT);
         } else {
             // First-run setup: replace this view with the tefilla list so that

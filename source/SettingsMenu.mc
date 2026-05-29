@@ -35,8 +35,8 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
         }
     }
 
-    // BACK reveals whatever opened Settings (the tefilla list, or a tefilla
-    // that refreshes itself in onShow).
+    // BACK reveals whatever opened Settings (the tefilla list, or the tefilla
+    // that was already refreshed live by the Nusach / Font Size sub-menus).
     function onBack() as Void {
         WatchUi.popView(WatchUi.SLIDE_RIGHT);
     }

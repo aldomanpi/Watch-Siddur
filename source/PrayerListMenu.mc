@@ -26,13 +26,15 @@ class PrayerListMenuDelegate extends WatchUi.Menu2InputDelegate {
     function onSelect(item as WatchUi.MenuItem) as Void {
         var id = item.getId();
         if (id == :settings) {
+            // Opened from the list — no live tefilla to update.
+            getApp().clearActiveTefilla();
             pushSettings();
             return;
         }
         // Every other id is a tefilla.
         var sym  = id as Symbol;
-        var view = new TefillaView(sym);
-        WatchUi.pushView(view, new TefillaDelegate(view), WatchUi.SLIDE_LEFT);
+        var view = buildTefillaView(sym);
+        WatchUi.pushView(view, new TefillaDelegate(view, sym), WatchUi.SLIDE_LEFT);
     }
 
     function onBack() as Void {
@@ -40,43 +42,16 @@ class PrayerListMenuDelegate extends WatchUi.Menu2InputDelegate {
     }
 }
 
-// Scrollable tefilla viewer.  Remembers the nusach and font size it was built
-// with so that, when the user returns from Settings (onShow), it re-renders in
-// place only if one of those changed — an unchanged visit keeps the reader's
-// scroll position.
-class TefillaView extends HebrewText.View {
-
-    private var mTefillaId   as Symbol;
-    private var mBuiltNusach as Number;
-    private var mBuiltFont   as Number;
-
-    function initialize(tefillaId as Symbol) {
-        var app      = getApp();
-        mTefillaId    = tefillaId;
-        mBuiltNusach  = app.getNusach();
-        mBuiltFont    = app.getFontSize();
-
-        HebrewText.View.initialize({
-            :title         => tefillaTitle(tefillaId),
-            :pages         => tefillaPages(tefillaId, mBuiltNusach),
-            :justification => Graphics.TEXT_JUSTIFY_CENTER,
-            :startPosition => :center,
-            :fontSize      => mBuiltFont
-        });
-    }
-
-    function onShow() as Void {
-        var app = getApp();
-        var n   = app.getNusach();
-        var f   = app.getFontSize();
-        if (n == mBuiltNusach && f == mBuiltFont) {
-            return;  // nothing changed — preserve scroll position
-        }
-        if (f != mBuiltFont) { setFontSize(f); }
-        setPages(tefillaPages(mTefillaId, n));
-        mBuiltNusach = n;
-        mBuiltFont   = f;
-    }
+// Build a tefilla viewer for the current nusach and font size.
+function buildTefillaView(id as Symbol) as HebrewText.View {
+    var app = getApp();
+    return new HebrewText.View({
+        :title         => tefillaTitle(id),
+        :pages         => tefillaPages(id, app.getNusach()),
+        :justification => Graphics.TEXT_JUSTIFY_CENTER,
+        :startPosition => :center,
+        :fontSize      => app.getFontSize()
+    });
 }
 
 // ── Tefilla content lookup ─────────────────────────────────────────────────
@@ -91,14 +66,23 @@ function tefillaTitle(id as Symbol) as String {
 }
 
 // Tefilla text viewer delegate.  Reuses the library's scrolling behaviour and
-// adds the MENU button → Settings shortcut.
+// adds the MENU button → Settings shortcut.  Holds the view + id so Settings
+// can apply changes to this tefilla live (see Settings sub-menus).
 class TefillaDelegate extends HebrewText.Delegate {
 
-    function initialize(view as HebrewText.View) {
+    private var mView      as HebrewText.View;
+    private var mTefillaId as Symbol;
+
+    function initialize(view as HebrewText.View, tefillaId as Symbol) {
         HebrewText.Delegate.initialize(view);
+        mView      = view;
+        mTefillaId = tefillaId;
     }
 
     function onMenu() as Boolean {
+        // Register this tefilla so Settings changes refresh it in place; an
+        // unchanged Settings visit touches nothing, preserving scroll.
+        getApp().setActiveTefilla(mView, mTefillaId);
         pushSettings();
         return true;
     }

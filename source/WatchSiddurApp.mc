@@ -16,6 +16,12 @@ class WatchSiddurApp extends Application.AppBase {
     // True once the user has explicitly chosen a nusach (persisted to Storage).
     var mNusachSet as Boolean = false;
 
+    // The tefilla currently shown beneath the Settings menu (if any), so a
+    // setting change can be applied to it live.  null when Settings is opened
+    // from the tefilla list.
+    var mActiveView      as HebrewText.View? = null;
+    var mActiveTefillaId as Symbol?          = null;
+
     function initialize() {
         AppBase.initialize();
     }
@@ -59,6 +65,26 @@ class WatchSiddurApp extends Application.AppBase {
 
     function isNusachSet() as Boolean {
         return mNusachSet;
+    }
+
+    // ── Active tefilla (for live settings updates) ─────────────────────────
+
+    function setActiveTefilla(view as HebrewText.View, id as Symbol) as Void {
+        mActiveView      = view;
+        mActiveTefillaId = id;
+    }
+
+    function clearActiveTefilla() as Void {
+        mActiveView      = null;
+        mActiveTefillaId = null;
+    }
+
+    function getActiveView() as HebrewText.View? {
+        return mActiveView;
+    }
+
+    function getActiveTefillaId() as Symbol? {
+        return mActiveTefillaId;
     }
 
     function setFontSize(size as Number) as Void {
