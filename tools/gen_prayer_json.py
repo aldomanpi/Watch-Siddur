@@ -246,19 +246,19 @@ def main():
     src, cls, out = sys.argv[1], sys.argv[2], sys.argv[3]
     text = strip_comments(open(src, encoding="utf-8").read())
     funcs = extract_functions(text)
-    pages_by_nusach = []
+    names = ["ashkenaz", "sefard", "mizrach"]
+    base = out[:-5] if out.endswith(".json") else out
     for nusach in (0, 1, 2):
         env = {}
         r = exec_block(funcs["getPages"], funcs, nusach, env)
-        pages_by_nusach.append(r[0])
-    with open(out, "w", encoding="utf-8") as f:
-        json.dump(pages_by_nusach, f, ensure_ascii=False)
-        f.write("\n")
-    for n, pages in enumerate(pages_by_nusach):
+        pages = r[0]
+        path = f"{base}_{names[nusach]}.json"
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(pages, f, ensure_ascii=False)
+            f.write("\n")
         cps = {ord(c) for p in pages for c in p if c not in "\n \t"}
         bad = [hex(c) for c in cps if not (0xE000 <= c <= 0xF8FF)]
-        print(f"nusach {n}: {len(pages)} pages, "
-              f"{sum(len(p) for p in pages)} chars, "
+        print(f"{path}: {len(pages)} pages, {sum(len(p) for p in pages)} chars, "
               f"non-PUA glyphs: {bad if bad else 'none'}")
 
 

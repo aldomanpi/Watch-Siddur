@@ -3,10 +3,10 @@ import Toybox.WatchUi;
 
 // Birchas HaMazon — Grace After Meals.
 //
-// The text is NOT stored in code.  It lives in an on-demand JSON resource
-// (resources/jsonData/birchas_hamazon.json) as one page-array per nusach, so it
-// is only loaded into memory while the prayer is being viewed and is freed when
-// the viewer closes.  This keeps peak RAM bounded as more tefillos are added.
+// The text is NOT stored in code.  It lives in on-demand JSON resources
+// (resources/jsonData/birchas_hamazon_<nusach>.json), one record per nusach, so
+// only the nusach being viewed is loaded into memory, and it is freed when the
+// viewer closes.  This keeps peak RAM bounded as more tefillos are added.
 //
 // The human-editable source is tools/prayer-src/birchas_hamazon.mc; regenerate
 // the JSON with:
@@ -19,7 +19,12 @@ import Toybox.WatchUi;
 class BirchatHamazon {
 
     static function getPages(nusach as Number) as Array<String> {
-        var data = WatchUi.loadResource(Rez.JsonData.birchasHamazon) as Array;
-        return data[nusach] as Array<String>;
+        var id = Rez.JsonData.birchasHamazonAshkenaz;
+        if (nusach == NUSACH_SEFARD) {
+            id = Rez.JsonData.birchasHamazonSefard;
+        } else if (nusach == NUSACH_MIZRACH) {
+            id = Rez.JsonData.birchasHamazonMizrach;
+        }
+        return WatchUi.loadResource(id) as Array<String>;
     }
 }
