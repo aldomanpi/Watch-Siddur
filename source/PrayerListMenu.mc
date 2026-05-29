@@ -26,16 +26,13 @@ class PrayerListMenuDelegate extends WatchUi.Menu2InputDelegate {
     function onSelect(item as WatchUi.MenuItem) as Void {
         var id = item.getId();
         if (id == :settings) {
-            // Opened from the list → BACK returns to the list (null context).
-            WatchUi.pushView(new SettingsMenuView(),
-                             new SettingsMenuDelegate(null),
-                             WatchUi.SLIDE_LEFT);
+            pushSettings();
             return;
         }
         // Every other id is a tefilla.
         var sym  = id as Symbol;
-        var view = buildTefillaView(sym);
-        WatchUi.pushView(view, new TefillaDelegate(sym, view), WatchUi.SLIDE_LEFT);
+        var view = new TefillaView(sym);
+        WatchUi.pushView(view, new TefillaDelegate(view), WatchUi.SLIDE_LEFT);
     }
 
     function onBack() as Void {
@@ -43,17 +40,43 @@ class PrayerListMenuDelegate extends WatchUi.Menu2InputDelegate {
     }
 }
 
-// Build a tefilla viewer for the current nusach and font size.  Called both on
-// first open and when rebuilding after a settings change.
-function buildTefillaView(id as Symbol) as HebrewText.View {
-    var app = getApp();
-    return new HebrewText.View({
-        :title         => tefillaTitle(id),
-        :pages         => tefillaPages(id, app.getNusach()),
-        :justification => Graphics.TEXT_JUSTIFY_CENTER,
-        :startPosition => :center,
-        :fontSize      => app.getFontSize()
-    });
+// Scrollable tefilla viewer.  Remembers the nusach and font size it was built
+// with so that, when the user returns from Settings (onShow), it re-renders in
+// place only if one of those changed — an unchanged visit keeps the reader's
+// scroll position.
+class TefillaView extends HebrewText.View {
+
+    private var mTefillaId   as Symbol;
+    private var mBuiltNusach as Number;
+    private var mBuiltFont   as Number;
+
+    function initialize(tefillaId as Symbol) {
+        var app      = getApp();
+        mTefillaId    = tefillaId;
+        mBuiltNusach  = app.getNusach();
+        mBuiltFont    = app.getFontSize();
+
+        HebrewText.View.initialize({
+            :title         => tefillaTitle(tefillaId),
+            :pages         => tefillaPages(tefillaId, mBuiltNusach),
+            :justification => Graphics.TEXT_JUSTIFY_CENTER,
+            :startPosition => :center,
+            :fontSize      => mBuiltFont
+        });
+    }
+
+    function onShow() as Void {
+        var app = getApp();
+        var n   = app.getNusach();
+        var f   = app.getFontSize();
+        if (n == mBuiltNusach && f == mBuiltFont) {
+            return;  // nothing changed — preserve scroll position
+        }
+        if (f != mBuiltFont) { setFontSize(f); }
+        setPages(tefillaPages(mTefillaId, n));
+        mBuiltNusach = n;
+        mBuiltFont   = f;
+    }
 }
 
 // ── Tefilla content lookup ─────────────────────────────────────────────────
@@ -71,20 +94,19 @@ function tefillaTitle(id as Symbol) as String {
 // adds the MENU button → Settings shortcut.
 class TefillaDelegate extends HebrewText.Delegate {
 
-    private var mTefillaId as Symbol;
-
-    function initialize(tefillaId as Symbol, view as HebrewText.View) {
+    function initialize(view as HebrewText.View) {
         HebrewText.Delegate.initialize(view);
-        mTefillaId = tefillaId;
     }
 
     function onMenu() as Boolean {
-        // Replace this tefilla with Settings.  On close, Settings rebuilds the
-        // tefilla with the latest settings (see SettingsMenuDelegate.onBack),
-        // so font-size / nusach changes take effect immediately.
-        WatchUi.switchToView(new SettingsMenuView(),
-                             new SettingsMenuDelegate(mTefillaId),
-                             WatchUi.SLIDE_LEFT);
+        pushSettings();
         return true;
     }
+}
+
+// Push the Settings menu (shared by the tefilla list and every tefilla view).
+function pushSettings() as Void {
+    WatchUi.pushView(new SettingsMenuView(),
+                     new SettingsMenuDelegate(),
+                     WatchUi.SLIDE_LEFT);
 }

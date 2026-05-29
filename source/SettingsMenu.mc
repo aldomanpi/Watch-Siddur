@@ -15,17 +15,10 @@ class SettingsMenuView extends WatchUi.Menu2 {
     }
 }
 
-// mReturnTefillaId:
-//   null   → Settings was opened from the tefilla list; BACK returns there.
-//   Symbol → Settings was opened from inside a tefilla (which was replaced on
-//            entry); BACK rebuilds that tefilla with the latest settings.
 class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
 
-    private var mReturnTefillaId as Symbol?;
-
-    function initialize(returnTefillaId as Symbol?) {
+    function initialize() {
         Menu2InputDelegate.initialize();
-        mReturnTefillaId = returnTefillaId;
     }
 
     function onSelect(item as WatchUi.MenuItem) as Void {
@@ -42,14 +35,9 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
         }
     }
 
+    // BACK reveals whatever opened Settings (the tefilla list, or a tefilla
+    // that refreshes itself in onShow).
     function onBack() as Void {
-        if (mReturnTefillaId != null) {
-            var sym  = mReturnTefillaId as Symbol;
-            var view = buildTefillaView(sym);
-            WatchUi.switchToView(view, new TefillaDelegate(sym, view),
-                                 WatchUi.SLIDE_RIGHT);
-        } else {
-            WatchUi.popView(WatchUi.SLIDE_RIGHT);
-        }
+        WatchUi.popView(WatchUi.SLIDE_RIGHT);
     }
 }
