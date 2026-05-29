@@ -46,10 +46,10 @@ class NusachMenuDelegate extends WatchUi.Menu2InputDelegate {
             // immediately, then return to the Settings menu.
             var app  = getApp();
             var view = app.getActiveView();
-            var id   = app.getActiveTefillaId();
-            if (view != null && id != null) {
+            var tid  = app.getActiveTefillaId();
+            if (view != null && tid != null) {
                 (view as HebrewText.View).setPages(
-                    tefillaPages(id as Symbol, app.getNusach()));
+                    tefillaPages(tid as Symbol, app.getNusach()));
             }
             WatchUi.popView(WatchUi.SLIDE_RIGHT);
         } else {
