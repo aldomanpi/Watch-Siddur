@@ -1,0 +1,6 @@
+<jsonDataResources xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://developer.garmin.com/downloads/connect-iq/resources.xsd">
+    <!-- Prayer text loaded on demand (one page-array per nusach) so it is only
+         resident in memory while being viewed, rather than baked into code.
+         Generated from tools/prayer-src/*.mc by tools/gen_prayer_json.py. -->
+    <jsonData id="birchasHamazon" filename="birchas_hamazon.json" />
+</jsonDataResources>
