@@ -1,3 +1,4 @@
+
 """
 Generate resources/fonts/hebrew.fnt + hebrew.png from Alef-Garmin.ttf.
 
